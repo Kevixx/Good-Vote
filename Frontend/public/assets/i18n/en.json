@@ -286,7 +286,8 @@
     "TYPES": {
       "ELECTIONANNOUNCEMENT": "Election Announcement",
       "POLITICALACTION": "Political Action",
-      "PROMISEUPDATE": "Promise Update"
+      "PROMISEUPDATE": "Promise Update",
+      "LAWORREFORM": "Law / Reform"
     },
     "OUTCOMES": {
       "POSITIVE": "Positive / Delivered",
@@ -328,11 +329,39 @@
       "TITLE": "How Accountability Points Work",
       "ANNOUNCEMENT": "Election announcements & general info award 0 points.",
       "ACTION": "Concrete political actions linked to a candidate award ±5 points.",
-      "PROMISE": "Actions tied to an election promise carry 2× weight (±10 to ±12 pts).",
+      "LAW": "Laws & reforms award ±8 pts to sponsors and ±5 pts to voting politicians.",
+      "PROMISE": "Actions tied to an election promise carry 2× weight.",
+      "VERIFY": "Verified candidates can support (+1) or dispute (-1) others' actions (capped at ±5 pts).",
       "PARTY": "Party scores are derived solely from their member candidates' scores."
     },
+    "LAW": {
+      "DOCUMENT_LABEL": "Law / Reform Full Text or Excerpt",
+      "DOCUMENT_PLACEHOLDER": "Paste the bill, law, or reform text here so the AI agent can summarize it in plain language...",
+      "AI_SUMMARIZE_BTN": "Summarize with AI",
+      "AI_SUMMARY_LABEL": "Plain-Language AI Summary",
+      "AI_SUMMARY_PLACEHOLDER": "Neutral citizen-friendly summary (auto-filled by AI or edited here)...",
+      "AI_BADGE": "AI Plain-Language Summary",
+      "ATTACH_POLITICIANS": "Attached Politicians (Affects Their Points)",
+      "SELECT_POLITICIAN": "Select politician...",
+      "ATTACH_PROMISE_MATCH": "Relevant to this politician's election promise (2×)",
+      "ATTACHED_LABEL": "Attached Politicians & Score Impact",
+      "ROLES": {
+        "SPONSORED": "Sponsored (±8 pts)",
+        "VOTEDFOR": "Voted For (±5 pts)",
+        "VOTEDAGAINST": "Voted Against (±5 pts)",
+        "ABSTAINED": "Abstained (0 pts)"
+      }
+    },
+    "VERIFY": {
+      "SUPPORT": "Verify / Support",
+      "DISPUTE": "Dispute",
+      "PEER_IMPACT": "Peer Verification"
+    },
     "MESSAGES": {
-      "PUBLISH_ERROR": "Could not publish entry. Please check your inputs and try again."
+      "PUBLISH_ERROR": "Could not publish entry. Please check your inputs and try again.",
+      "LAW_TEXT_SHORT": "Paste at least 20 characters of law or reform text to summarize.",
+      "SUMMARY_ERROR": "Could not generate AI summary right now.",
+      "REACTION_ERROR": "Only verified candidates (other than the subject) can verify or dispute actions."
     }
   },
   "PROMISE": {

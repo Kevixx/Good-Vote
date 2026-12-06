@@ -5,8 +5,11 @@ import { environment } from '../../../../environments/environment';
 import {
   AccountabilityScoreboardDto,
   CreateNewsItemDto,
+  LawSummaryDto,
   NewsFilterDto,
   NewsItemDto,
+  ReactionType,
+  SummarizeLawRequestDto,
 } from '../../../shared/dtos/news-dto';
 
 @Injectable({
@@ -39,5 +42,13 @@ export class NewsService {
 
   createNewsItem(dto: CreateNewsItemDto): Observable<NewsItemDto> {
     return this.http.post<NewsItemDto>(this.backendUrl, dto);
+  }
+
+  reactToNewsItem(newsItemId: string, reactionType: ReactionType): Observable<NewsItemDto> {
+    return this.http.post<NewsItemDto>(`${this.backendUrl}/${newsItemId}/react`, { reactionType });
+  }
+
+  summarizeLaw(dto: SummarizeLawRequestDto): Observable<LawSummaryDto> {
+    return this.http.post<LawSummaryDto>(`${this.backendUrl}/summarize-law`, dto);
   }
 }

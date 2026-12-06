@@ -72,11 +72,16 @@
   input,
   select {
     background: var(--bg-color);
+    background-color: var(--bg-color);
     border: var(--border-width) solid var(--border-color);
     color: var(--text-primary);
     padding: 0.5rem 0.65rem;
     font-family: 'Lora', serif;
     font-size: 0.9rem;
+  }
+
+  select {
+    padding-right: 2.4rem;
   }
 }
 
@@ -108,6 +113,12 @@
   &.compact {
     margin: 0;
   }
+}
+
+.composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
 }
 
 .tabs-bar {
@@ -282,10 +293,98 @@
   color: var(--text-secondary);
 }
 
+.ai-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.attach-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 0.65rem;
+  align-items: end;
+  margin: 0.5rem 0;
+}
+
+.ai-summary-box,
+.attachments-box {
+  margin: 0 0 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background-color: var(--bg-optional);
+  border-left: 3px solid var(--border-dark);
+}
+
+.ai-summary-text {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.attachment-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.attachment-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border: var(--border-width) solid var(--border-color);
+  background-color: var(--bg-color);
+  font-size: 0.82rem;
+}
+
+.att-points,
+.peer-delta {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.verify-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.verify-btn {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.7rem;
+
+  &:hover {
+    border-color: var(--success-color);
+    color: var(--success-color);
+  }
+
+  &.dispute:hover {
+    border-color: var(--error-color);
+    color: var(--error-color);
+  }
+}
+
 @media (max-width: 900px) {
   .location-inputs,
   .composer-grid,
+  .attach-row,
   .content-layout {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .composer-actions {
+    justify-content: stretch;
+
+    button {
+      width: 100%;
+    }
   }
 }

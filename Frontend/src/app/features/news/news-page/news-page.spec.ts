@@ -18,6 +18,8 @@ describe('NewsPageComponent', () => {
     getNews: ReturnType<typeof vi.fn>;
     getScoreboard: ReturnType<typeof vi.fn>;
     createNewsItem: ReturnType<typeof vi.fn>;
+    reactToNewsItem: ReturnType<typeof vi.fn>;
+    summarizeLaw: ReturnType<typeof vi.fn>;
   };
   let mockCandidateService: { getAllCandidates: ReturnType<typeof vi.fn> };
   let mockElectionService: { getAllElections: ReturnType<typeof vi.fn> };
@@ -69,6 +71,14 @@ describe('NewsPageComponent', () => {
       getNews: vi.fn().mockReturnValue(of(sampleNews)),
       getScoreboard: vi.fn().mockReturnValue(of(sampleScoreboard)),
       createNewsItem: vi.fn().mockReturnValue(of(sampleNews[0])),
+      reactToNewsItem: vi.fn().mockReturnValue(of({ ...sampleNews[0], supportCount: 1 })),
+      summarizeLaw: vi.fn().mockReturnValue(
+        of({
+          plainLanguageSummary: 'Plain citizen summary of the reform.',
+          keyImpacts: ['Funds electric buses'],
+          engine: 'StructuredFallback',
+        }),
+      ),
     };
     mockCandidateService = {
       getAllCandidates: vi
@@ -198,5 +208,138 @@ describe('NewsPageComponent', () => {
     component.onPublish();
     expect(component.errorMessage()).toBe('Promise update requires a candidate');
     expect(component.isSubmitting()).toBe(false);
+  });
+
+  it('manages law politician attachments, summarizes laws with AI, and submits verified peer reactions', () => {
+    component.attachCandidateId.set('cand-1');
+    component.attachRole.set('Sponsored');
+    component.attachOutcome.set('Positive');
+    component.attachPromiseMatch.set(true);
+    component.addLawAttachment();
+    expect(component.lawAttachments()).toHaveLength(1);
+    expect(component.getCandidateName('cand-1')).toBe('Ada Lovelace');
+
+    component.removeLawAttachment('cand-1');
+    expect(component.lawAttachments()).toHaveLength(0);
+
+    // Too-short text blocked
+    component.composerForm.controls.lawDocumentText.setValue('short');
+    component.summarizeWithAi();
+    expect(mockNewsService.summarizeLaw).not.toHaveBeenCalled();
+
+    // Valid text summarized
+    component.composerForm.controls.lawDocumentText.setValue(
+      'This bill funds 150 electric municipal buses and lowers fares for students.',
+    );
+    component.summarizeWithAi();
+    expect(mockNewsService.summarizeLaw).toHaveBeenCalledOnce();
+    expect(component.composerForm.controls.aiSummary.value).toContain(
+      'Plain citizen summary of the reform.',
+    );
+
+    // Peer verification reaction
+    component.reactToItem('n-1', 'Support');
+    expect(mockNewsService.reactToNewsItem).toHaveBeenCalledWith('n-1', 'Support');
+
+    mockNewsService.reactToNewsItem.mockReturnValue(
+      throwError(() => ({ error: { message: 'Cannot self-verify' } })),
+    );
+    component.reactToItem('n-1', 'Dispute');
+    expect(component.reactionMessage()).toBe('Cannot self-verify');
+  });
+
+  it('renders Law/Reform composer, AI summary, attached politicians, and peer verification controls in DOM', () => {
+    // Open composer in LawOrReform mode with an attached politician and render template
+    component.toggleComposer();
+    component.composerForm.patchValue({
+      type: 'LawOrReform',
+      outcome: 'Positive',
+      title: 'Clean Transit Act 2026',
+      summary: 'Funds 150 electric municipal buses across Copenhagen.',
+      lawDocumentText: 'Section 1 allocates funding for 150 electric municipal buses.',
+      aiSummary: 'Plain citizen summary of the reform.',
+      isRelevantToPromise: true,
+      promiseReference: 'Zero-emission buses',
+    });
+    component.attachCandidateId.set('cand-1');
+    component.attachRole.set('Sponsored');
+    component.attachOutcome.set('Positive');
+    component.attachPromiseMatch.set(true);
+    component.addLawAttachment();
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('.composer-card')).toBeTruthy();
+    expect(host.querySelector('.selected-tag')?.textContent).toContain('Ada Lovelace');
+
+    // Switch back to PoliticalAction briefly to render single-candidate preview badge + error
+    component.composerForm.patchValue({ type: 'PoliticalAction', candidateProfileId: 'cand-1' });
+    component.errorMessage.set('Sample validation message');
+    fixture.detectChanges();
+    expect(host.querySelector('.points-preview')).toBeTruthy();
+    expect(host.querySelector('.message.error')?.textContent).toContain('Sample validation message');
+
+    // Render LawOrReform + ElectionAnnouncement cards in feed
+    component.newsItems.set([
+      {
+        id: 'law-1',
+        title: 'Clean Transit Act 2026',
+        summary: 'Parliamentary bill expanding clean electric municipal buses.',
+        type: 'LawOrReform',
+        outcome: 'Positive',
+        scope: 'Municipal',
+        country: 'Denmark',
+        city: 'Copenhagen',
+        isRelevantToPromise: true,
+        promiseReference: 'Zero-emission buses',
+        basePoints: 0,
+        promiseMultiplier: 1,
+        awardedPoints: 0,
+        effectivePoints: 2,
+        aiSummary: 'Funds 150 electric buses and lowers student transit fares.',
+        electionTitle: 'Copenhagen 2026',
+        sourceUrl: 'https://example.org/bill-2026',
+        supportCount: 2,
+        disputeCount: 0,
+        peerVerificationPoints: 2,
+        politicianAttachments: [
+          {
+            candidateProfileId: 'cand-1',
+            candidateName: 'Ada Lovelace',
+            role: 'Sponsored',
+            outcome: 'Positive',
+            isRelevantToPromise: true,
+            awardedPoints: 16,
+          },
+        ],
+        publishedAt: '2026-12-06T09:00:00Z',
+      },
+      {
+        id: 'ann-1',
+        title: 'Election Date Announced',
+        summary: 'Municipal voting opens November 18.',
+        type: 'ElectionAnnouncement',
+        outcome: 'Neutral',
+        scope: 'Municipal',
+        country: 'Denmark',
+        isRelevantToPromise: false,
+        basePoints: 0,
+        promiseMultiplier: 1,
+        awardedPoints: 0,
+        publishedAt: '2026-12-06T07:00:00Z',
+      },
+    ]);
+    component.showComposer.set(false);
+    fixture.detectChanges();
+
+    expect(host.querySelector('.ai-summary-text')?.textContent).toContain('150 electric buses');
+    expect(host.querySelector('.attachment-pill')?.textContent).toContain('Ada Lovelace');
+    expect(host.querySelector('.peer-delta')?.textContent).toContain('+2 pts');
+    expect(host.querySelector('.score-pill.neutral')).toBeTruthy();
+
+    const verifyButtons = host.querySelectorAll<HTMLButtonElement>('.verify-btn');
+    expect(verifyButtons.length).toBe(2);
+    verifyButtons[0].click();
+    expect(mockNewsService.reactToNewsItem).toHaveBeenCalledWith('law-1', 'Support');
   });
 });

@@ -165,7 +165,7 @@
                 </button>
 
                 @if (candidacyExists()) {
-                <button type="button" class="icon-button" (click)="onDelete()" [disabled]="isLoading()"
+                <button type="button" class="icon-button delete-btn" (click)="onDelete()" [disabled]="isLoading()"
                     aria-label="{{ 'COMMON.DELETE' | translate }}">
                     <app-icon size="var(--icon-size-m)" src="assets/icons/trash.svg">
                     </app-icon>

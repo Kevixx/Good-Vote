@@ -187,6 +187,7 @@ public class CandidateRepositoryTests
             Assert.NotNull(tracked);
 
             tracked.FirstName = "Updated";
+            tracked.Beliefs = ["Climate Action", "Education"];
             tracked.Parties.Clear();
             tracked.Parties.Add(new PoliticalParty { Id = party1Id });
             tracked.Parties.Add(new PoliticalParty { Id = party2Id });
@@ -198,6 +199,7 @@ public class CandidateRepositoryTests
             var reloaded = await new CandidateRepository(verifyCtx).GetByUserIdAsync(userId);
             Assert.NotNull(reloaded);
             Assert.Equal("Updated", reloaded.FirstName);
+            Assert.Equal(["Climate Action", "Education"], reloaded.Beliefs);
             Assert.Equal(2, reloaded.Parties.Count);
         }
 

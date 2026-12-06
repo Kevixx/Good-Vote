@@ -137,10 +137,15 @@ public class PromiseService : IPromiseService
     public async Task<CandidateScorecardDto> GetCandidateScorecardAsync(Guid candidateProfileId)
     {
         var promises = (await _promiseRepository.GetByCandidateIdAsync(candidateProfileId)).ToList();
-        var allNews = await _newsRepository.GetAllAsync();
+        var allNews = (await _newsRepository.GetAllAsync()).ToList();
+
+        var (totalPoints, _, _) = NewsService.ComputeCandidateMetrics(candidateProfileId, allNews);
 
         var candidateActions = allNews
-            .Where(n => n.CandidateProfileId == candidateProfileId && n.Type != NewsItemTypes.ElectionAnnouncement)
+            .Where(n =>
+                n.Type != NewsItemTypes.ElectionAnnouncement &&
+                (n.CandidateProfileId == candidateProfileId ||
+                 n.PoliticianAttachments.Any(a => a.CandidateProfileId == candidateProfileId)))
             .OrderByDescending(n => n.PublishedAt)
             .ToList();
 
@@ -154,7 +159,7 @@ public class PromiseService : IPromiseService
         return new CandidateScorecardDto
         {
             CandidateId = candidateProfileId,
-            TotalPoints = candidateActions.Sum(a => a.AwardedPoints),
+            TotalPoints = totalPoints,
             TotalPromises = promises.Count,
             FulfilledCount = fulfilled,
             InProgressCount = inProgress,

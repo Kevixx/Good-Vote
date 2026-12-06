@@ -92,6 +92,22 @@ Frontend/
 
 ---
 
+## 4.1 Responsiveness & Multi-Screen Layout Rules
+
+Every page, form, and shared component must work cleanly from small phones to wide desktop monitors without horizontal overflow, clipped controls, or misaligned sibling elements:
+
+- **Standard Breakpoints:**
+  - **Mobile (`<= 640px`):** Collapse multi-column grids (`grid-template-columns: 1fr`), stack inline filter/enrollment/date rows vertically, reduce outer horizontal padding to `1rem`, and allow chip/tab/button bars to wrap (`flex-wrap: wrap`).
+  - **Tablet (`641px–900px` & `--breakpoint-md: 768px`):** Use 2-column grids for compact filters/cards; switch the navbar into its mobile drawer at `--breakpoint-md` (`768px`).
+  - **Desktop (`> 900px`):** Cap page containers to readable widths (`max-width: 1120px` for directories, feeds, and landing pages; `640px` for multi-field forms; `450px` for focused access cards) and keep prose around `60ch–72ch`.
+- **Flex/Grid Overflow Safety:** Always use `minmax(0, 1fr)` on CSS Grid columns and `min-width: 0` on growing flex children (`flex: 1`) so long text, URLs, or badges never blow out container widths.
+- **Sibling Control Alignment:** In horizontal action bars (e.g., primary submit + delete icon button), use `align-items: stretch` so sibling buttons automatically match heights across all screen sizes and font scales.
+- **Touch & Tap Targets:** Keep interactive buttons and icon controls comfortably clickable on mobile (at least `~40px–44px` hit height/width) and avoid relying solely on hover tooltips for critical actions.
+- **Fluid Typography & Tables:** Use `clamp(...)` for display/page headings, wrap wide data tables in `.table-responsive` (`overflow-x: auto`), and stay within Angular's `4kB` warning / `8kB` error per-component SCSS budget by placing reusable primitives in `src/styles.scss`.
+- **Viewport Verification:** Whenever creating or modifying UI layouts, verify structure and readability at mobile (`375px`), tablet (`768px`), and desktop (`1280px`).
+
+---
+
 ## 5. Testing Structure & Guidelines
 
 Every file under `src/app/` (components, services, guards, interceptors) has a **co-located `*.spec.ts`** file in the same directory.

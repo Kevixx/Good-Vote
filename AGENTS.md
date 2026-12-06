@@ -73,6 +73,7 @@ Every new feature, refactor, and bug fix across both `Frontend/` and `Backend/` 
 - **Default-Deny Authorization:** All backend controllers require `[Authorize]`. Use `[AllowAnonymous]` only for explicitly public read endpoints (e.g., `GET /api/candidate/all`).
 - **No Secrets in Git:** Never commit database connection strings, service-role keys, or tokens. Backend local secrets use .NET User Secrets (`dotnet user-secrets`); production secrets are injected via Railway/Vercel/GitHub Actions environment variables.
 - **DTO Contract Synchronization:** Whenever you add, rename, or change a property or route on the backend (`Backend/Core/DTOs/`, `Backend/Controllers/`), update the matching frontend DTO (`Frontend/src/app/shared/dtos/`), service (`Frontend/src/app/core/services/`), and tests in the same change. Remember that ASP.NET Core serializes C# `PascalCase` properties to JSON `camelCase` by default.
+- **Responsive UI Standard:** All Frontend views and shared components must adapt cleanly across mobile (`<= 640px`), tablet (`641px–900px`), and desktop (`> 900px`) viewports without horizontal overflow or mismatched sibling control heights (see [`Frontend/AGENTS.md`](Frontend/AGENTS.md)).
 - **UTC Timestamps & UUIDs:** All entity IDs are UUIDs (`Guid` in C#, `string` in TypeScript). All persisted timestamps must be UTC (`DateTime.UtcNow`).
 
 ---

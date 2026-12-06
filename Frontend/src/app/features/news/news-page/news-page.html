@@ -48,15 +48,17 @@
         </div>
     </section>
 
-    <!-- Publish Election Announcement / Political Action Form -->
+    <!-- Publish Election Announcement / Political Action / Law or Reform Form -->
     @if (showComposer()) {
     <section class="composer-card">
         <div class="composer-header">
             <h2>{{ 'NEWS.COMPOSER.TITLE' | translate }}</h2>
+            @if (composerForm.controls.type.value !== 'LawOrReform') {
             <span class="points-preview" [class.positive]="previewPoints() > 0" [class.negative]="previewPoints() < 0">
                 {{ 'NEWS.COMPOSER.POINTS_PREVIEW' | translate }}:
                 {{ previewPoints() > 0 ? '+' + previewPoints() : previewPoints() }} pts
             </span>
+            }
         </div>
 
         <form [formGroup]="composerForm" (ngSubmit)="onPublish()">
@@ -95,6 +97,78 @@
                     placeholder="{{ 'NEWS.COMPOSER.TITLE_PLACEHOLDER' | translate }}" required />
             </div>
 
+            <!-- Law / Reform Document & AI Summarizer -->
+            @if (composerForm.controls.type.value === 'LawOrReform') {
+            <div class="form-group">
+                <div class="ai-header-row">
+                    <label>{{ 'NEWS.LAW.DOCUMENT_LABEL' | translate }}</label>
+                    <button type="button" class="btn-secondary small-btn" [disabled]="isSummarizing()"
+                        [class.loading]="isSummarizing()" (click)="summarizeWithAi()">
+                        <span class="btn-label">{{ 'NEWS.LAW.AI_SUMMARIZE_BTN' | translate }}</span>
+                    </button>
+                </div>
+                <textarea formControlName="lawDocumentText" rows="4"
+                    placeholder="{{ 'NEWS.LAW.DOCUMENT_PLACEHOLDER' | translate }}"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>{{ 'NEWS.LAW.AI_SUMMARY_LABEL' | translate }}</label>
+                <textarea formControlName="aiSummary" rows="3"
+                    placeholder="{{ 'NEWS.LAW.AI_SUMMARY_PLACEHOLDER' | translate }}"></textarea>
+            </div>
+
+            <!-- Attach Multiple Politicians to Law -->
+            <div class="form-group">
+                <label>{{ 'NEWS.LAW.ATTACH_POLITICIANS' | translate }}</label>
+                <div class="attach-row">
+                    <select [ngModel]="attachCandidateId()" [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="attachCandidateId.set($event)">
+                        <option value="">{{ 'NEWS.LAW.SELECT_POLITICIAN' | translate }}</option>
+                        @for (cand of candidates(); track cand.id) {
+                        <option [value]="cand.id">{{ cand.firstName }} {{ cand.lastName }}</option>
+                        }
+                    </select>
+
+                    <select [ngModel]="attachRole()" [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="attachRole.set($event)">
+                        @for (role of lawRoles; track role) {
+                        <option [value]="role">{{ ('NEWS.LAW.ROLES.' + role.toUpperCase()) | translate }}</option>
+                        }
+                    </select>
+
+                    <select [ngModel]="attachOutcome()" [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="attachOutcome.set($event)">
+                        @for (outcome of outcomes; track outcome) {
+                        <option [value]="outcome">{{ ('NEWS.OUTCOMES.' + outcome.toUpperCase()) | translate }}</option>
+                        }
+                    </select>
+
+                    <button type="button" class="btn-secondary small-btn" [disabled]="!attachCandidateId()"
+                        (click)="addLawAttachment()">
+                        {{ 'CANDIDATE.ADD_ELECTION' | translate }}
+                    </button>
+                </div>
+
+                <label class="checkbox-row compact">
+                    <input type="checkbox" [ngModel]="attachPromiseMatch()" [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="attachPromiseMatch.set($event)" />
+                    <span>{{ 'NEWS.LAW.ATTACH_PROMISE_MATCH' | translate }}</span>
+                </label>
+
+                @if (lawAttachments().length > 0) {
+                <div class="selected-tags">
+                    @for (att of lawAttachments(); track att.candidateProfileId) {
+                    <span class="selected-tag">
+                        {{ getCandidateName(att.candidateProfileId) }} · {{ att.role }} ({{ att.outcome }})
+                        <button type="button" class="tag-remove" (click)="removeLawAttachment(att.candidateProfileId)"
+                            aria-label="Remove">×</button>
+                    </span>
+                    }
+                </div>
+                }
+            </div>
+            }
+
             <div class="form-group">
                 <label>{{ 'NEWS.COMPOSER.SUMMARY_LABEL' | translate }}</label>
                 <textarea formControlName="summary" rows="3"
@@ -102,6 +176,7 @@
             </div>
 
             <div class="composer-grid">
+                @if (composerForm.controls.type.value !== 'LawOrReform') {
                 <div class="form-group">
                     <label>{{ 'NEWS.COMPOSER.CANDIDATE_LABEL' | translate }}</label>
                     <select formControlName="candidateProfileId">
@@ -111,6 +186,7 @@
                         }
                     </select>
                 </div>
+                }
 
                 <div class="form-group">
                     <label>{{ 'NEWS.COMPOSER.ELECTION_LABEL' | translate }}</label>
@@ -156,10 +232,12 @@
             </div>
             }
 
-            <button type="submit" class="btn-primary" [disabled]="composerForm.invalid || isSubmitting()"
-                [class.loading]="isSubmitting()">
-                <span class="btn-label">{{ 'NEWS.COMPOSER.SUBMIT' | translate }}</span>
-            </button>
+            <div class="composer-actions">
+                <button type="submit" class="btn-primary" [disabled]="composerForm.invalid || isSubmitting()"
+                    [class.loading]="isSubmitting()">
+                    <span class="btn-label">{{ 'NEWS.COMPOSER.SUBMIT' | translate }}</span>
+                </button>
+            </div>
         </form>
 
         @if (errorMessage()) {
@@ -187,13 +265,17 @@
         </label>
     </div>
 
+    @if (reactionMessage()) {
+    <p class="message error">{{ reactionMessage() }}</p>
+    }
+
     @if (isLoading()) {
     <div class="global-loader-overlay">
         <div class="global-spinner" aria-hidden="true"></div>
     </div>
     } @else {
     <div class="content-layout">
-        <!-- Main News & Actions Feed -->
+        <!-- Main News, Laws & Actions Feed -->
         <section class="feed-column">
             @for (item of newsItems(); track item.id) {
             <article class="news-card">
@@ -201,15 +283,15 @@
                     <span class="type-pill">{{ ('NEWS.TYPES.' + item.type.toUpperCase()) | translate }}</span>
                     <span class="location-pill">{{ formatLocation(item) }}</span>
 
-                    @if (item.awardedPoints !== 0) {
-                    <span class="score-pill" [class.positive]="item.awardedPoints > 0"
-                        [class.negative]="item.awardedPoints < 0">
-                        {{ item.awardedPoints > 0 ? '+' + item.awardedPoints : item.awardedPoints }} pts
+                    @if (item.type !== 'ElectionAnnouncement' && item.type !== 'LawOrReform') {
+                    <span class="score-pill" [class.positive]="(item.effectivePoints ?? item.awardedPoints) > 0"
+                        [class.negative]="(item.effectivePoints ?? item.awardedPoints) < 0">
+                        {{ (item.effectivePoints ?? item.awardedPoints) > 0 ? '+' + (item.effectivePoints ?? item.awardedPoints) : (item.effectivePoints ?? item.awardedPoints) }} pts
                         @if (item.promiseMultiplier > 1) {
                         · {{ item.promiseMultiplier }}× {{ 'NEWS.PROMISE_BONUS' | translate }}
                         }
                     </span>
-                    } @else {
+                    } @else if (item.type === 'ElectionAnnouncement') {
                     <span class="score-pill neutral">{{ 'NEWS.INFO_ZERO_PTS' | translate }}</span>
                     }
                 </div>
@@ -217,10 +299,58 @@
                 <h3>{{ item.title }}</h3>
                 <p class="summary">{{ item.summary }}</p>
 
+                <!-- AI Plain-Language Law Summary -->
+                @if (item.aiSummary) {
+                <div class="ai-summary-box">
+                    <span class="kicker">{{ 'NEWS.LAW.AI_BADGE' | translate }}</span>
+                    <p class="ai-summary-text">{{ item.aiSummary }}</p>
+                </div>
+                }
+
+                <!-- Attached Politicians for Laws / Reforms -->
+                @if ((item.politicianAttachments?.length ?? 0) > 0) {
+                <div class="attachments-box">
+                    <span class="kicker">{{ 'NEWS.LAW.ATTACHED_LABEL' | translate }}</span>
+                    <div class="attachment-list">
+                        @for (att of item.politicianAttachments; track att.candidateProfileId) {
+                        <div class="attachment-pill">
+                            <a [routerLink]="['/candidates', att.candidateProfileId]" class="meta-link">
+                                {{ att.candidateName }}
+                            </a>
+                            <span class="muted">· {{ att.role }}</span>
+                            <span class="att-points" [class.positive]="att.awardedPoints > 0"
+                                [class.negative]="att.awardedPoints < 0">
+                                {{ att.awardedPoints > 0 ? '+' + att.awardedPoints : att.awardedPoints }} pts
+                            </span>
+                        </div>
+                        }
+                    </div>
+                </div>
+                }
+
                 @if (item.promiseReference) {
                 <p class="promise-callout">
                     <strong>{{ 'NEWS.PROMISE_REF' | translate }}:</strong> {{ item.promiseReference }}
                 </p>
+                }
+
+                <!-- Verified Candidate Peer Endorsement / Dispute Bar -->
+                @if (item.type !== 'ElectionAnnouncement') {
+                <div class="verify-bar">
+                    <button type="button" class="verify-btn" (click)="reactToItem(item.id, 'Support')">
+                        {{ 'NEWS.VERIFY.SUPPORT' | translate }} ({{ item.supportCount ?? 0 }})
+                    </button>
+                    <button type="button" class="verify-btn dispute" (click)="reactToItem(item.id, 'Dispute')">
+                        {{ 'NEWS.VERIFY.DISPUTE' | translate }} ({{ item.disputeCount ?? 0 }})
+                    </button>
+                    @if ((item.peerVerificationPoints ?? 0) !== 0) {
+                    <span class="peer-delta" [class.positive]="(item.peerVerificationPoints ?? 0) > 0"
+                        [class.negative]="(item.peerVerificationPoints ?? 0) < 0">
+                        {{ 'NEWS.VERIFY.PEER_IMPACT' | translate }}:
+                        {{ (item.peerVerificationPoints ?? 0) > 0 ? '+' + item.peerVerificationPoints : item.peerVerificationPoints }} pts
+                    </span>
+                    }
+                </div>
                 }
 
                 <footer class="news-footer">
@@ -295,7 +425,9 @@
                 <ul>
                     <li>{{ 'NEWS.RULES.ANNOUNCEMENT' | translate }}</li>
                     <li>{{ 'NEWS.RULES.ACTION' | translate }}</li>
+                    <li>{{ 'NEWS.RULES.LAW' | translate }}</li>
                     <li>{{ 'NEWS.RULES.PROMISE' | translate }}</li>
+                    <li>{{ 'NEWS.RULES.VERIFY' | translate }}</li>
                     <li>{{ 'NEWS.RULES.PARTY' | translate }}</li>
                 </ul>
             </section>

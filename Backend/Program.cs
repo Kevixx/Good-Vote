@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
+builder.Services.AddHttpClient();
 
 builder.Services.AddOpenApi();
 
@@ -68,6 +69,7 @@ builder.Services.AddScoped<ICandidateService, CandidateService>();
 builder.Services.AddScoped<IPartyService, PartyService>();
 builder.Services.AddScoped<IElectionService, ElectionService>();
 builder.Services.AddScoped<INewsService, NewsService>();
+builder.Services.AddScoped<ILawSummaryService, LawSummaryService>();
 builder.Services.AddScoped<IPromiseService, PromiseService>();
 
 // Register Repositories

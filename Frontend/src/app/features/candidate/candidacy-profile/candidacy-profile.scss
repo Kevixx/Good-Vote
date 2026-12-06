@@ -4,8 +4,30 @@
 
 .actions-container {
   display: flex;
-  gap: 1rem;
-  align-items: center;
+  gap: 0.75rem;
+  align-items: stretch;
+
+  .btn-wide {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .delete-btn {
+    flex-shrink: 0;
+    padding: 0 0.9rem;
+    border: var(--border-width) solid var(--border-color);
+    color: var(--text-secondary);
+    transition:
+      border-color 0.2s ease,
+      color 0.2s ease,
+      background-color 0.2s ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--error-color);
+      color: var(--error-color);
+      background-color: var(--bg-optional);
+    }
+  }
 }
 
 .custom-belief-row {

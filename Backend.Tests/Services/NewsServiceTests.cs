@@ -220,4 +220,89 @@ public class NewsServiceTests
         Assert.Equal(0, emptyPartyScore.TotalPoints);
         Assert.Equal(0.0, emptyPartyScore.AveragePointsPerMember);
     }
+
+    [Fact]
+    public async Task CreateNewsItemAsync_LawOrReform_AutoSummarizesAndScoresMultipleAttachedPoliticians()
+    {
+        var summaryMock = new Mock<ILawSummaryService>();
+        summaryMock.Setup(s => s.SummarizeAsync(It.IsAny<SummarizeLawRequestDto>()))
+            .ReturnsAsync(new LawSummaryDto { PlainLanguageSummary = "Plain summary of the transit law." });
+
+        var sut = new NewsService(_newsRepoMock.Object, _candidateRepoMock.Object, _partyRepoMock.Object, summaryMock.Object);
+        var sponsorId = Guid.NewGuid();
+        var voterId = Guid.NewGuid();
+        var abstainerId = Guid.NewGuid();
+
+        _newsRepoMock.Setup(r => r.AddAsync(It.IsAny<NewsItem>())).ReturnsAsync((NewsItem n) => n);
+
+        var result = await sut.CreateNewsItemAsync(Guid.NewGuid(), new CreateNewsItemDto
+        {
+            Title = "Clean Transit Reform Act",
+            Summary = "Municipal transit modernization bill passed.",
+            Type = NewsItemTypes.LawOrReform,
+            Scope = ElectionScopes.National,
+            LawDocumentText = "This law replaces diesel buses with electric fleets across major cities by 2029.",
+            PoliticianAttachments =
+            [
+                new AttachPoliticianToLawDto { CandidateProfileId = sponsorId, Role = LawAttachmentRoles.Sponsored, Outcome = ActionOutcomes.Positive, IsRelevantToPromise = true },
+                new AttachPoliticianToLawDto { CandidateProfileId = voterId, Role = LawAttachmentRoles.VotedAgainst, Outcome = ActionOutcomes.Negative, IsRelevantToPromise = false },
+                new AttachPoliticianToLawDto { CandidateProfileId = abstainerId, Role = LawAttachmentRoles.Abstained, Outcome = ActionOutcomes.Positive, IsRelevantToPromise = true }
+            ]
+        });
+
+        Assert.Equal("Plain summary of the transit law.", result.AiSummary);
+        Assert.Equal(3, result.PoliticianAttachments.Count);
+        Assert.Equal(16, result.PoliticianAttachments.Single(a => a.CandidateProfileId == sponsorId).AwardedPoints);
+        Assert.Equal(-5, result.PoliticianAttachments.Single(a => a.CandidateProfileId == voterId).AwardedPoints);
+        Assert.Equal(0, result.PoliticianAttachments.Single(a => a.CandidateProfileId == abstainerId).AwardedPoints);
+    }
+
+    [Fact]
+    public async Task ReactToNewsItemAsync_EnforcesVerifiedCandidateAntiSelfVotingAndToggleWithBoundedCap()
+    {
+        var verifierUserId = Guid.NewGuid();
+        var verifierCandidate = new CandidateProfile { Id = Guid.NewGuid(), UserId = verifierUserId };
+        var subjectCandidateId = Guid.NewGuid();
+        var newsId = Guid.NewGuid();
+
+        var item = new NewsItem
+        {
+            Id = newsId,
+            Title = "School Grant Vote",
+            Summary = "Voted for public school science grants.",
+            Type = NewsItemTypes.PoliticalAction,
+            CandidateProfileId = subjectCandidateId,
+            AwardedPoints = 5
+        };
+
+        // Non-candidate rejected
+        _candidateRepoMock.Setup(r => r.GetByUserIdAsync(Guid.Empty)).ReturnsAsync((CandidateProfile?)null);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _sut.ReactToNewsItemAsync(Guid.Empty, newsId, new ReactToNewsItemDto { ReactionType = ReactionTypes.Support }));
+
+        // Self-voting rejected
+        var subjectUserId = Guid.NewGuid();
+        _candidateRepoMock.Setup(r => r.GetByUserIdAsync(subjectUserId)).ReturnsAsync(new CandidateProfile { Id = subjectCandidateId, UserId = subjectUserId });
+        _newsRepoMock.Setup(r => r.GetTrackedByIdAsync(newsId)).ReturnsAsync(item);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _sut.ReactToNewsItemAsync(subjectUserId, newsId, new ReactToNewsItemDto { ReactionType = ReactionTypes.Support }));
+
+        // Valid verified candidate support adds +1 peer point
+        _candidateRepoMock.Setup(r => r.GetByUserIdAsync(verifierUserId)).ReturnsAsync(verifierCandidate);
+        _newsRepoMock.Setup(r => r.SaveReactionAsync(newsId, null, It.IsAny<NewsItemReaction>(), false))
+            .ReturnsAsync((Guid _, NewsItemReaction? _, NewsItemReaction? r, bool _) =>
+            {
+                item.Reactions.Add(r!);
+                return item;
+            });
+
+        var supported = await _sut.ReactToNewsItemAsync(verifierUserId, newsId, new ReactToNewsItemDto { ReactionType = ReactionTypes.Support });
+        Assert.Equal(1, supported.SupportCount);
+        Assert.Equal(1, supported.PeerVerificationPoints);
+        Assert.Equal(6, supported.EffectivePoints);
+
+        // Clamping check (+7 supports -> capped at +5)
+        Assert.Equal(5, AccountabilityScoring.CalculatePeerReactionPoints(7, 0));
+        Assert.Equal(-5, AccountabilityScoring.CalculatePeerReactionPoints(0, 9));
+    }
 }

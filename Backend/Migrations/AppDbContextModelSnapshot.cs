@@ -23,11 +23,92 @@ namespace Backend.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Backend.Core.Models.CandidateElection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ElectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ElectionId");
+
+                    b.HasIndex("CandidateProfileId", "ElectionId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("CandidateElections");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.CandidatePromise", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ElectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("TargetDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId");
+
+                    b.HasIndex("ElectionId");
+
+                    b.ToTable("CandidatePromises");
+                });
+
             modelBuilder.Entity("Backend.Core.Models.Election", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("City")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Country")
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -42,6 +123,17 @@ namespace Backend.Migrations
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.PrimitiveCollection<List<string>>("Positions")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("Region")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -52,6 +144,157 @@ namespace Backend.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Elections");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.NewsItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AiSummary")
+                        .HasColumnType("text");
+
+                    b.Property<int>("AwardedPoints")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("BasePoints")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("CandidateProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("City")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Country")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ElectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsRelevantToPromise")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LawDocumentText")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("PromiseMultiplier")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PromiseReference")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Region")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId");
+
+                    b.HasIndex("ElectionId");
+
+                    b.ToTable("NewsItems");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.NewsItemPoliticianAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AwardedPoints")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("BasePoints")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsRelevantToPromise")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("NewsItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("PromiseMultiplier")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId");
+
+                    b.HasIndex("NewsItemId", "CandidateProfileId")
+                        .IsUnique();
+
+                    b.ToTable("NewsItemPoliticianAttachments");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.NewsItemReaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("NewsItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReactionType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId");
+
+                    b.HasIndex("NewsItemId", "CandidateProfileId")
+                        .IsUnique();
+
+                    b.ToTable("NewsItemReactions");
                 });
 
             modelBuilder.Entity("Backend.Core.Models.PoliticalParty", b =>
@@ -79,6 +322,43 @@ namespace Backend.Migrations
                     b.ToTable("PoliticalParties");
                 });
 
+            modelBuilder.Entity("Backend.Core.Models.PromiseStatusUpdate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CandidatePromiseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EvidenceUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NewStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PreviousStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Rationale")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidatePromiseId");
+
+                    b.ToTable("PromiseStatusUpdates");
+                });
+
             modelBuilder.Entity("CandidateProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -88,6 +368,9 @@ namespace Backend.Migrations
                     b.Property<string>("Agenda")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.PrimitiveCollection<List<string>>("Beliefs")
+                        .HasColumnType("text[]");
 
                     b.Property<string>("Bio")
                         .HasColumnType("text");
@@ -135,6 +418,109 @@ namespace Backend.Migrations
                     b.ToTable("CandidateProfilePoliticalParty");
                 });
 
+            modelBuilder.Entity("Backend.Core.Models.CandidateElection", b =>
+                {
+                    b.HasOne("CandidateProfile", "CandidateProfile")
+                        .WithMany("ElectionRegistrations")
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Core.Models.Election", "Election")
+                        .WithMany("CandidateRegistrations")
+                        .HasForeignKey("ElectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("Election");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.CandidatePromise", b =>
+                {
+                    b.HasOne("CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Core.Models.Election", "Election")
+                        .WithMany()
+                        .HasForeignKey("ElectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("Election");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.NewsItem", b =>
+                {
+                    b.HasOne("CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Backend.Core.Models.Election", "Election")
+                        .WithMany()
+                        .HasForeignKey("ElectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("Election");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.NewsItemPoliticianAttachment", b =>
+                {
+                    b.HasOne("CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Core.Models.NewsItem", "NewsItem")
+                        .WithMany("PoliticianAttachments")
+                        .HasForeignKey("NewsItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("NewsItem");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.NewsItemReaction", b =>
+                {
+                    b.HasOne("CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Core.Models.NewsItem", "NewsItem")
+                        .WithMany("Reactions")
+                        .HasForeignKey("NewsItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("NewsItem");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.PromiseStatusUpdate", b =>
+                {
+                    b.HasOne("Backend.Core.Models.CandidatePromise", "CandidatePromise")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("CandidatePromiseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidatePromise");
+                });
+
             modelBuilder.Entity("CandidateProfilePoliticalParty", b =>
                 {
                     b.HasOne("CandidateProfile", null)
@@ -148,6 +534,28 @@ namespace Backend.Migrations
                         .HasForeignKey("PartiesId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.CandidatePromise", b =>
+                {
+                    b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.Election", b =>
+                {
+                    b.Navigation("CandidateRegistrations");
+                });
+
+            modelBuilder.Entity("Backend.Core.Models.NewsItem", b =>
+                {
+                    b.Navigation("PoliticianAttachments");
+
+                    b.Navigation("Reactions");
+                });
+
+            modelBuilder.Entity("CandidateProfile", b =>
+                {
+                    b.Navigation("ElectionRegistrations");
                 });
 #pragma warning restore 612, 618
         }

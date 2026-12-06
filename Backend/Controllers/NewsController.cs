@@ -12,10 +12,12 @@ namespace Backend.Controllers;
 public class NewsController : ControllerBase
 {
     private readonly INewsService _newsService;
+    private readonly ILawSummaryService _lawSummaryService;
 
-    public NewsController(INewsService newsService)
+    public NewsController(INewsService newsService, ILawSummaryService lawSummaryService)
     {
         _newsService = newsService;
+        _lawSummaryService = lawSummaryService;
     }
 
     [HttpGet]
@@ -75,6 +77,48 @@ public class NewsController : ControllerBase
         {
             var created = await _newsService.CreateNewsItemAsync(userId, dto);
             return CreatedAtAction(nameof(GetNews), new { id = created.Id }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("{id}/react")]
+    public async Task<IActionResult> ReactToNewsItem(Guid id, [FromBody] ReactToNewsItemDto dto)
+    {
+        if (!User.TryGetUserId(out var userId))
+            return Unauthorized(new { message = "Invalid user token." });
+
+        try
+        {
+            var updated = await _newsService.ReactToNewsItemAsync(userId, id, dto);
+            return Ok(updated);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("summarize-law")]
+    public async Task<IActionResult> SummarizeLaw([FromBody] SummarizeLawRequestDto dto)
+    {
+        if (!User.TryGetUserId(out _))
+            return Unauthorized(new { message = "Invalid user token." });
+
+        try
+        {
+            var summary = await _lawSummaryService.SummarizeAsync(dto);
+            return Ok(summary);
         }
         catch (ArgumentException ex)
         {

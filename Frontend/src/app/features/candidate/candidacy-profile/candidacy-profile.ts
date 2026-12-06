@@ -89,6 +89,8 @@ export class CandidacyProfileComponent implements OnInit {
           this.candidate = profile;
           this.profileForm.patchValue({
             ...profile,
+            bio: profile.bio ?? '',
+            linkedInUrl: profile.linkedInUrl ?? '',
             beliefs: profile.beliefs ?? [],
             keyWords: profile.keyWords ?? [],
             partyIds: profile.partyIds ?? [],

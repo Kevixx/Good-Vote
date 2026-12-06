@@ -9,15 +9,18 @@ public class NewsService : INewsService
     private readonly INewsRepository _newsRepository;
     private readonly ICandidateRepository _candidateRepository;
     private readonly IPartyRepository _partyRepository;
+    private readonly ILawSummaryService? _lawSummaryService;
 
     public NewsService(
         INewsRepository newsRepository,
         ICandidateRepository candidateRepository,
-        IPartyRepository partyRepository)
+        IPartyRepository partyRepository,
+        ILawSummaryService? lawSummaryService = null)
     {
         _newsRepository = newsRepository;
         _candidateRepository = candidateRepository;
         _partyRepository = partyRepository;
+        _lawSummaryService = lawSummaryService;
     }
 
     public async Task<NewsItemDto> CreateNewsItemAsync(Guid userId, CreateNewsItemDto dto)
@@ -45,15 +48,37 @@ public class NewsService : INewsService
             throw new ArgumentException("Promise updates must be linked to a candidate.");
 
         var isPromiseRelevant = dto.IsRelevantToPromise || normalizedType == NewsItemTypes.PromiseUpdate;
-        var (basePoints, multiplier, awardedPoints) = AccountabilityScoring.Calculate(
-            normalizedType,
-            normalizedOutcome,
-            dto.CandidateProfileId,
-            isPromiseRelevant);
+        var (basePoints, multiplier, awardedPoints) = normalizedType == NewsItemTypes.LawOrReform
+            ? (0, 1, 0)
+            : AccountabilityScoring.Calculate(
+                normalizedType,
+                normalizedOutcome,
+                dto.CandidateProfileId,
+                isPromiseRelevant);
+
+        var aiSummary = string.IsNullOrWhiteSpace(dto.AiSummary) ? null : dto.AiSummary.Trim();
+        var lawDocText = string.IsNullOrWhiteSpace(dto.LawDocumentText) ? null : dto.LawDocumentText.Trim();
+
+        if (normalizedType == NewsItemTypes.LawOrReform
+            && string.IsNullOrWhiteSpace(aiSummary)
+            && !string.IsNullOrWhiteSpace(lawDocText)
+            && lawDocText.Length >= 20
+            && _lawSummaryService != null)
+        {
+            var generated = await _lawSummaryService.SummarizeAsync(new SummarizeLawRequestDto
+            {
+                Title = dto.Title.Trim(),
+                DocumentText = lawDocText
+            });
+            aiSummary = generated.PlainLanguageSummary;
+        }
+
+        var newsId = Guid.NewGuid();
+        var attachments = BuildPoliticianAttachments(newsId, dto.PoliticianAttachments);
 
         var entity = new NewsItem
         {
-            Id = Guid.NewGuid(),
+            Id = newsId,
             Title = dto.Title.Trim(),
             Summary = dto.Summary.Trim(),
             Type = normalizedType,
@@ -65,17 +90,69 @@ public class NewsService : INewsService
             IsRelevantToPromise = isPromiseRelevant,
             PromiseReference = string.IsNullOrWhiteSpace(dto.PromiseReference) ? null : dto.PromiseReference.Trim(),
             SourceUrl = string.IsNullOrWhiteSpace(dto.SourceUrl) ? null : dto.SourceUrl.Trim(),
+            LawDocumentText = lawDocText,
+            AiSummary = aiSummary,
             BasePoints = basePoints,
             PromiseMultiplier = multiplier,
             AwardedPoints = awardedPoints,
             CandidateProfileId = dto.CandidateProfileId,
             ElectionId = dto.ElectionId,
+            PoliticianAttachments = attachments,
             CreatedByUserId = userId,
             PublishedAt = DateTime.UtcNow
         };
 
         var saved = await _newsRepository.AddAsync(entity);
         return MapToDto(saved);
+    }
+
+    public async Task<NewsItemDto> ReactToNewsItemAsync(Guid userId, Guid newsItemId, ReactToNewsItemDto dto)
+    {
+        var verifierCandidate = await _candidateRepository.GetByUserIdAsync(userId)
+            ?? throw new UnauthorizedAccessException("Only registered verified candidates can verify or dispute political actions.");
+
+        var normalizedReaction = ReactionTypes.Normalize(dto.ReactionType)
+            ?? throw new ArgumentException($"Invalid reaction type '{dto.ReactionType}'. Allowed: {string.Join(", ", ReactionTypes.Allowed)}.");
+
+        var item = await _newsRepository.GetTrackedByIdAsync(newsItemId)
+            ?? throw new KeyNotFoundException("News item not found.");
+
+        if (item.Type == NewsItemTypes.ElectionAnnouncement)
+            throw new ArgumentException("Election announcements are informational and do not receive verification points.");
+
+        var isSelfAction = item.CandidateProfileId == verifierCandidate.Id
+            || item.PoliticianAttachments.Any(a => a.CandidateProfileId == verifierCandidate.Id);
+
+        if (isSelfAction)
+            throw new UnauthorizedAccessException("You cannot verify or dispute your own political action or law.");
+
+        var existing = item.Reactions.FirstOrDefault(r => r.CandidateProfileId == verifierCandidate.Id);
+
+        NewsItem updated;
+        if (existing != null && existing.ReactionType.Equals(normalizedReaction, StringComparison.OrdinalIgnoreCase))
+        {
+            updated = await _newsRepository.SaveReactionAsync(newsItemId, existing, null, removeExisting: true);
+        }
+        else if (existing != null)
+        {
+            existing.ReactionType = normalizedReaction;
+            existing.CreatedAt = DateTime.UtcNow;
+            updated = await _newsRepository.SaveReactionAsync(newsItemId, existing, null, removeExisting: false);
+        }
+        else
+        {
+            var reaction = new NewsItemReaction
+            {
+                Id = Guid.NewGuid(),
+                NewsItemId = newsItemId,
+                CandidateProfileId = verifierCandidate.Id,
+                ReactionType = normalizedReaction,
+                CreatedAt = DateTime.UtcNow
+            };
+            updated = await _newsRepository.SaveReactionAsync(newsItemId, null, reaction, removeExisting: false);
+        }
+
+        return MapToDto(updated);
     }
 
     public async Task<IEnumerable<NewsItemDto>> GetNewsAsync(NewsFilterDto? filter = null)
@@ -96,28 +173,21 @@ public class NewsService : INewsService
         var parties = (await _partyRepository.GetAllAsync()).ToList();
         var newsItems = (await _newsRepository.GetAllAsync()).ToList();
 
-        // Candidate score = strict sum of awarded points from linked political actions / promise updates
-        var actionsByCandidate = newsItems
-            .Where(n => n.CandidateProfileId.HasValue && n.Type != NewsItemTypes.ElectionAnnouncement)
-            .GroupBy(n => n.CandidateProfileId!.Value)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
         var candidateScoreLookup = new Dictionary<Guid, int>();
         var candidateScores = new List<CandidateScoreDto>();
 
         foreach (var candidate in candidates)
         {
-            actionsByCandidate.TryGetValue(candidate.Id, out var actions);
-            var totalPoints = actions?.Sum(a => a.AwardedPoints) ?? 0;
-            candidateScoreLookup[candidate.Id] = totalPoints;
+            var (points, actionsCount, promiseCount) = ComputeCandidateMetrics(candidate.Id, newsItems);
+            candidateScoreLookup[candidate.Id] = points;
 
             candidateScores.Add(new CandidateScoreDto
             {
                 CandidateId = candidate.Id,
                 CandidateName = $"{candidate.FirstName} {candidate.LastName}".Trim(),
-                TotalPoints = totalPoints,
-                ActionsCount = actions?.Count ?? 0,
-                PromiseRelevantActionsCount = actions?.Count(a => a.IsRelevantToPromise) ?? 0
+                TotalPoints = points,
+                ActionsCount = actionsCount,
+                PromiseRelevantActionsCount = promiseCount
             });
         }
 
@@ -159,8 +229,49 @@ public class NewsService : INewsService
         };
     }
 
+    public static (int TotalPoints, int ActionsCount, int PromiseRelevantCount) ComputeCandidateMetrics(
+        Guid candidateId,
+        IEnumerable<NewsItem> newsItems)
+    {
+        var totalPoints = 0;
+        var actionsCount = 0;
+        var promiseCount = 0;
+
+        foreach (var item in newsItems)
+        {
+            if (item.Type == NewsItemTypes.ElectionAnnouncement) continue;
+
+            var peerPoints = GetPeerReactionPoints(item);
+
+            if (item.Type == NewsItemTypes.LawOrReform)
+            {
+                var attachment = item.PoliticianAttachments.FirstOrDefault(a => a.CandidateProfileId == candidateId);
+                if (attachment != null)
+                {
+                    totalPoints += attachment.AwardedPoints + peerPoints;
+                    actionsCount++;
+                    if (attachment.IsRelevantToPromise) promiseCount++;
+                }
+            }
+            else if (item.CandidateProfileId == candidateId)
+            {
+                totalPoints += item.AwardedPoints + peerPoints;
+                actionsCount++;
+                if (item.IsRelevantToPromise) promiseCount++;
+            }
+        }
+
+        return (totalPoints, actionsCount, promiseCount);
+    }
+
     public static NewsItemDto MapToDto(NewsItem item)
     {
+        var supportCount = item.Reactions.Count(r => r.ReactionType == ReactionTypes.Support);
+        var disputeCount = item.Reactions.Count(r => r.ReactionType == ReactionTypes.Dispute);
+        var peerPoints = item.Type == NewsItemTypes.ElectionAnnouncement
+            ? 0
+            : AccountabilityScoring.CalculatePeerReactionPoints(supportCount, disputeCount);
+
         return new NewsItemDto
         {
             Id = item.Id,
@@ -175,17 +286,77 @@ public class NewsService : INewsService
             IsRelevantToPromise = item.IsRelevantToPromise,
             PromiseReference = item.PromiseReference,
             SourceUrl = item.SourceUrl,
+            LawDocumentText = item.LawDocumentText,
+            AiSummary = item.AiSummary,
             BasePoints = item.BasePoints,
             PromiseMultiplier = item.PromiseMultiplier,
             AwardedPoints = item.AwardedPoints,
+            SupportCount = supportCount,
+            DisputeCount = disputeCount,
+            PeerVerificationPoints = peerPoints,
+            EffectivePoints = item.Type == NewsItemTypes.ElectionAnnouncement
+                ? 0
+                : item.AwardedPoints + peerPoints,
             CandidateProfileId = item.CandidateProfileId,
             CandidateName = item.CandidateProfile != null
                 ? $"{item.CandidateProfile.FirstName} {item.CandidateProfile.LastName}".Trim()
                 : null,
             ElectionId = item.ElectionId,
             ElectionTitle = item.Election?.Title,
+            PoliticianAttachments = item.PoliticianAttachments
+                .Select(a => new NewsItemPoliticianAttachmentDto
+                {
+                    CandidateProfileId = a.CandidateProfileId,
+                    CandidateName = a.CandidateProfile != null
+                        ? $"{a.CandidateProfile.FirstName} {a.CandidateProfile.LastName}".Trim()
+                        : string.Empty,
+                    Role = a.Role,
+                    Outcome = a.Outcome,
+                    IsRelevantToPromise = a.IsRelevantToPromise,
+                    AwardedPoints = a.AwardedPoints
+                })
+                .ToList(),
             PublishedAt = item.PublishedAt
         };
+    }
+
+    private static int GetPeerReactionPoints(NewsItem item)
+    {
+        var supportCount = item.Reactions.Count(r => r.ReactionType == ReactionTypes.Support);
+        var disputeCount = item.Reactions.Count(r => r.ReactionType == ReactionTypes.Dispute);
+        return AccountabilityScoring.CalculatePeerReactionPoints(supportCount, disputeCount);
+    }
+
+    private static List<NewsItemPoliticianAttachment> BuildPoliticianAttachments(
+        Guid newsItemId,
+        List<AttachPoliticianToLawDto>? inputs)
+    {
+        if (inputs == null || inputs.Count == 0) return [];
+
+        var list = new List<NewsItemPoliticianAttachment>();
+        foreach (var input in inputs.Where(i => i.CandidateProfileId != Guid.Empty).DistinctBy(i => i.CandidateProfileId))
+        {
+            var role = LawAttachmentRoles.Normalize(input.Role)
+                ?? throw new ArgumentException($"Invalid law role '{input.Role}'. Allowed: {string.Join(", ", LawAttachmentRoles.Allowed)}.");
+            var outcome = ActionOutcomes.Normalize(input.Outcome)
+                ?? throw new ArgumentException($"Invalid attachment outcome '{input.Outcome}'. Allowed: {string.Join(", ", ActionOutcomes.Allowed)}.");
+
+            var (basePts, mult, awarded) = AccountabilityScoring.CalculateLawAttachment(role, outcome, input.IsRelevantToPromise);
+            list.Add(new NewsItemPoliticianAttachment
+            {
+                Id = Guid.NewGuid(),
+                NewsItemId = newsItemId,
+                CandidateProfileId = input.CandidateProfileId,
+                Role = role,
+                Outcome = outcome,
+                IsRelevantToPromise = input.IsRelevantToPromise,
+                BasePoints = basePts,
+                PromiseMultiplier = mult,
+                AwardedPoints = awarded
+            });
+        }
+
+        return list;
     }
 
     private static IEnumerable<NewsItem> ApplyFilter(IEnumerable<NewsItem> items, NewsFilterDto filter)
@@ -225,7 +396,9 @@ public class NewsService : INewsService
         if (filter.CandidateProfileId.HasValue)
         {
             var candId = filter.CandidateProfileId.Value;
-            result = result.Where(n => n.CandidateProfileId == candId);
+            result = result.Where(n =>
+                n.CandidateProfileId == candId ||
+                n.PoliticianAttachments.Any(a => a.CandidateProfileId == candId));
         }
 
         if (filter.ElectionId.HasValue)
@@ -236,7 +409,9 @@ public class NewsService : INewsService
 
         if (filter.PromiseRelevantOnly == true)
         {
-            result = result.Where(n => n.IsRelevantToPromise);
+            result = result.Where(n =>
+                n.IsRelevantToPromise ||
+                n.PoliticianAttachments.Any(a => a.IsRelevantToPromise));
         }
 
         return result;

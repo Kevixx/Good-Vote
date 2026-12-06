@@ -115,5 +115,18 @@ describe('NewsService', () => {
     expect(postReq.request.method).toBe('POST');
     expect(postReq.request.body).toEqual(payload);
     postReq.flush({ ...payload, id: 'n-2', basePoints: 0, promiseMultiplier: 1, awardedPoints: 0, publishedAt: '2026-12-06T08:00:00Z' });
+
+    service.reactToNewsItem('n-2', 'Support').subscribe((res) => expect(res.supportCount).toBe(1));
+    const reactReq = httpMock.expectOne(`${environment.apiUrl}/news/n-2/react`);
+    expect(reactReq.request.method).toBe('POST');
+    expect(reactReq.request.body).toEqual({ reactionType: 'Support' });
+    reactReq.flush({ ...payload, id: 'n-2', supportCount: 1, basePoints: 0, promiseMultiplier: 1, awardedPoints: 0, publishedAt: '2026-12-06T08:00:00Z' });
+
+    service
+      .summarizeLaw({ title: 'Transit Law', documentText: 'Electric buses for every municipality by 2029.' })
+      .subscribe((res) => expect(res.engine).toBe('StructuredFallback'));
+    const sumReq = httpMock.expectOne(`${environment.apiUrl}/news/summarize-law`);
+    expect(sumReq.request.method).toBe('POST');
+    sumReq.flush({ plainLanguageSummary: 'Plain summary', keyImpacts: ['Clean buses'], engine: 'StructuredFallback' });
   });
 });

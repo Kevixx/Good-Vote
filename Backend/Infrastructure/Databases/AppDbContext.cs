@@ -12,6 +12,8 @@ public class AppDbContext : DbContext
     public DbSet<Election> Elections { get; set; }
     public DbSet<CandidateElection> CandidateElections { get; set; }
     public DbSet<NewsItem> NewsItems { get; set; }
+    public DbSet<NewsItemPoliticianAttachment> NewsItemPoliticianAttachments { get; set; }
+    public DbSet<NewsItemReaction> NewsItemReactions { get; set; }
     public DbSet<CandidatePromise> CandidatePromises { get; set; }
     public DbSet<PromiseStatusUpdate> PromiseStatusUpdates { get; set; }
 
@@ -58,6 +60,38 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(n => n.ElectionId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<NewsItemPoliticianAttachment>()
+            .HasIndex(a => new { a.NewsItemId, a.CandidateProfileId })
+            .IsUnique();
+
+        modelBuilder.Entity<NewsItemPoliticianAttachment>()
+            .HasOne(a => a.NewsItem)
+            .WithMany(n => n.PoliticianAttachments)
+            .HasForeignKey(a => a.NewsItemId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<NewsItemPoliticianAttachment>()
+            .HasOne(a => a.CandidateProfile)
+            .WithMany()
+            .HasForeignKey(a => a.CandidateProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<NewsItemReaction>()
+            .HasIndex(r => new { r.NewsItemId, r.CandidateProfileId })
+            .IsUnique();
+
+        modelBuilder.Entity<NewsItemReaction>()
+            .HasOne(r => r.NewsItem)
+            .WithMany(n => n.Reactions)
+            .HasForeignKey(r => r.NewsItemId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<NewsItemReaction>()
+            .HasOne(r => r.CandidateProfile)
+            .WithMany()
+            .HasForeignKey(r => r.CandidateProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Itemized Candidate Promises & Append-Only Status Audit History
         modelBuilder.Entity<CandidatePromise>()

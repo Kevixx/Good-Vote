@@ -486,13 +486,25 @@ GoodVote connects civic news directly to measurable accountability through `/new
 - **Deterministic Action-Only Point System (`AccountabilityScoring`):**
   - *Election Announcements & General News* award **`0` points**, preventing media volume or ad-driven PR from inflating scores.
   - *Concrete Political Actions* linked to a candidate award **`±5` points** (`Positive` / `Negative`; `0` for `Neutral`).
+  - *Laws & Reforms (`LawOrReform`):* Support attaching multiple politicians (`NewsItemPoliticianAttachment` with roles `Sponsored`, `VotedFor`, `VotedAgainst`, `Abstained`) whose individual roles and outcomes adjust their accountability points (`±8` for sponsors, `±5` for votes, `2×` when aligned with election promises).
+  - *AI Law Summarization (`ILawSummaryService`):* Summarizes dense legislative or reform text into neutral, plain-language bullets (`POST /api/news/summarize-law`), using Gemini when configured via environment variables and a deterministic structured extractor as a safe offline fallback.
+  - *Verified Candidate Peer Reactions (`NewsItemReaction`):* Verified candidates can `Support` (`+1 pt`) or `Dispute` (`-1 pt`) actions/laws they are not the subject of (preventing self-voting), clamped to `[-5, +5]` per item so peer verification informs scores without enabling clique farming.
   - *Promise-Relevant Weighting (`2×`):* Political actions tied directly to a candidate's stated election promises award **`±10` points**, and dedicated `PromiseUpdate` entries award **`±12` points** (`±6 × 2`).
 - **Member-Derived Party Scores:** Political parties never accumulate arbitrary or advertising points. Each party's score (`GET /api/news/scores`) is calculated **strictly from its member candidates' scores**, reporting both `TotalPoints` and `AveragePointsPerMember` (preventing large parties from dominating purely by headcount).
 - **Next Evolution (Dispute Moderation):** Future milestones add community dispute flagging with counter-evidence reviewed by verified moderators, complementing the implemented itemized `CandidatePromise` & append-only `PromiseStatusUpdate` accountability ledger (`PromiseController`, `PromiseService`, `PromiseRepository`).
 
-### 11.5 Future Vision: Identity Verification & Safe Digital Voting
+### 11.5 Identity Verification Tiers & Anti-Bot Integrity
 
-In the long-term phase, GoodVote aims to support secure, verifiable elections directly on the platform:
+To protect the accountability point system from bots, sock-puppets, and paid astroturfing while keeping civic information completely open to everyone, GoodVote defines three distinct user tiers:
 
-- **Identity Verification (eID / Passport):** Integration with trusted government eID systems (e.g., eIDAS, MitID) or NFC passport verification to issue `Verified Identity` badges to candidates and confirm one-person-one-vote eligibility without storing raw identity documents in application tables.
-- **Safe, Secret, & Auditable Voting:** Architectural separation between voter-eligibility verification and anonymous ballot casting, targeting end-to-end verifiable (E2E-V) elections overseen by accredited election commissions.
+- **Normal Viewer (No ID Required — Read-Only):** Any citizen can browse the platform, filter candidates, read laws and AI summaries, and inspect scoreboards with zero friction, but **cannot** cast likes/dislikes (`Support`/`Dispute`) or influence any accountability score.
+- **ID-Verified Voter (Government eID / Passport):** Citizens who verify their real-world identity (via privacy-preserving eID/KYC storing only verification status, jurisdiction, and a non-reversible salted hash—never raw ID scans) can contribute strictly one verified `Support`/`Dispute` signal per item (within bounded caps) and, in the future phase, cast secret, end-to-end verifiable (E2E-V) digital votes.
+- **ID-Verified Candidate & Elected Official:** Running for office requires verified identity so voters know every profile belongs to a real person.
+
+### 11.6 Ad-Free Sustainability: Minimum-Wage-Indexed Candidacy Micro-Fee
+
+Because GoodVote strictly rejects political advertising, paid ranking boosts, and corporate/party sponsorships, platform maintenance (hosting, database, AI law summarization, and identity verification overhead) is designed around a neutral, equitable funding model:
+
+- **Minimum-Wage-Indexed Candidacy Fee (`US-8.1`):** Active candidates pay a symbolic recurring micro-fee (benchmarked around ~€1/\$1 per month in high-income economies, scaled proportionally lower—down to cents—based on the election region's official minimum wage, with a moderator-approved hardship waiver) to keep their candidacy active while campaigning. This covers operating costs and deters spam candidacies without creating a wealth barrier.
+- **Free & Permanent Accountability Once Elected (`US-8.2`):** The moment a candidate wins an election, billing stops automatically and the profile transitions to `ElectedOfficial` status—staying publicly visible and non-deletable throughout their term (and read-only archived afterward) so officials can never escape promise or law-voting accountability by cancelling a subscription.
+- **Complementary Neutral Revenue (`US-8.3`):** Supplemented only by strictly capped voluntary citizen micro-donations, public civic/non-profit grants, and future municipal/election-commission licensing—published openly in a public transparency ledger with zero effect on visibility or scores.

@@ -72,4 +72,57 @@ public class NewsRepositoryTests
         Assert.Single(all);
         Assert.Empty(readCtx.ChangeTracker.Entries());
     }
+
+    [Fact]
+    public async Task SaveReactionAsync_PersistsAndTogglesVerifiedCandidateReactions()
+    {
+        using var db = new SqliteTestDatabase();
+        var verifierId = Guid.NewGuid();
+        var newsId = Guid.NewGuid();
+
+        await using (var seedCtx = db.CreateContext())
+        {
+            seedCtx.CandidateProfiles.Add(new CandidateProfile
+            {
+                Id = verifierId,
+                UserId = Guid.NewGuid(),
+                FirstName = "Alan",
+                LastName = "Turing",
+                Agenda = "Open oversight"
+            });
+            seedCtx.NewsItems.Add(new NewsItem
+            {
+                Id = newsId,
+                Title = "Transit Law",
+                Summary = "Clean transit reform passed.",
+                Type = NewsItemTypes.LawOrReform,
+                Scope = ElectionScopes.National,
+                CreatedByUserId = Guid.NewGuid()
+            });
+            await seedCtx.SaveChangesAsync();
+        }
+
+        await using (var addCtx = db.CreateContext())
+        {
+            var repo = new NewsRepository(addCtx);
+            var added = await repo.SaveReactionAsync(newsId, null, new NewsItemReaction
+            {
+                Id = Guid.NewGuid(),
+                NewsItemId = newsId,
+                CandidateProfileId = verifierId,
+                ReactionType = ReactionTypes.Support
+            }, removeExisting: false);
+
+            Assert.Single(added.Reactions);
+        }
+
+        await using (var removeCtx = db.CreateContext())
+        {
+            var repo = new NewsRepository(removeCtx);
+            var tracked = await repo.GetTrackedByIdAsync(newsId);
+            Assert.NotNull(tracked);
+            var removed = await repo.SaveReactionAsync(newsId, tracked.Reactions[0], null, removeExisting: true);
+            Assert.Empty(removed.Reactions);
+        }
+    }
 }

@@ -61,12 +61,16 @@
 
   input,
   select {
-    background: var(--bg-color);
+    background-color: var(--bg-color);
     border: var(--border-width) solid var(--border-color);
     color: var(--text-primary);
     padding: 0.55rem 0.7rem;
     font-family: 'Lora', serif;
     font-size: 0.9rem;
+  }
+
+  select {
+    padding-right: 2.4rem;
   }
 }
 

@@ -10,12 +10,14 @@ namespace Backend.Tests.Controllers;
 public class NewsControllerTests
 {
     private readonly Mock<INewsService> _serviceMock;
+    private readonly Mock<ILawSummaryService> _summaryServiceMock;
     private readonly NewsController _sut;
 
     public NewsControllerTests()
     {
         _serviceMock = new Mock<INewsService>();
-        _sut = new NewsController(_serviceMock.Object);
+        _summaryServiceMock = new Mock<ILawSummaryService>();
+        _sut = new NewsController(_serviceMock.Object, _summaryServiceMock.Object);
     }
 
     [Fact]
@@ -70,5 +72,38 @@ public class NewsControllerTests
 
         ControllerTestHelper.AttachUser(_sut, null);
         Assert.IsType<UnauthorizedObjectResult>(await _sut.CreateNewsItem(dto));
+    }
+
+    [Fact]
+    public async Task ReactToNewsItem_AndSummarizeLaw_HandleAllStatusCodes()
+    {
+        var userId = Guid.NewGuid();
+        var newsId = Guid.NewGuid();
+        var reactDto = new ReactToNewsItemDto { ReactionType = ReactionTypes.Support };
+        var sumDto = new SummarizeLawRequestDto { Title = "Law", DocumentText = "Long enough legal text for summarization." };
+
+        ControllerTestHelper.AttachUser(_sut, userId);
+        _serviceMock.Setup(s => s.ReactToNewsItemAsync(userId, newsId, reactDto)).ReturnsAsync(new NewsItemDto { Id = newsId });
+        Assert.IsType<OkObjectResult>(await _sut.ReactToNewsItem(newsId, reactDto));
+
+        _serviceMock.Setup(s => s.ReactToNewsItemAsync(userId, newsId, reactDto)).ThrowsAsync(new KeyNotFoundException("Not found"));
+        Assert.IsType<NotFoundObjectResult>(await _sut.ReactToNewsItem(newsId, reactDto));
+
+        _serviceMock.Setup(s => s.ReactToNewsItemAsync(userId, newsId, reactDto)).ThrowsAsync(new UnauthorizedAccessException("Self vote"));
+        var forbidden = Assert.IsType<ObjectResult>(await _sut.ReactToNewsItem(newsId, reactDto));
+        Assert.Equal(403, forbidden.StatusCode);
+
+        _serviceMock.Setup(s => s.ReactToNewsItemAsync(userId, newsId, reactDto)).ThrowsAsync(new ArgumentException("Bad type"));
+        Assert.IsType<BadRequestObjectResult>(await _sut.ReactToNewsItem(newsId, reactDto));
+
+        _summaryServiceMock.Setup(s => s.SummarizeAsync(sumDto)).ReturnsAsync(new LawSummaryDto { PlainLanguageSummary = "Summary" });
+        Assert.IsType<OkObjectResult>(await _sut.SummarizeLaw(sumDto));
+
+        _summaryServiceMock.Setup(s => s.SummarizeAsync(sumDto)).ThrowsAsync(new ArgumentException("Too short"));
+        Assert.IsType<BadRequestObjectResult>(await _sut.SummarizeLaw(sumDto));
+
+        ControllerTestHelper.AttachUser(_sut, null);
+        Assert.IsType<UnauthorizedObjectResult>(await _sut.ReactToNewsItem(newsId, reactDto));
+        Assert.IsType<UnauthorizedObjectResult>(await _sut.SummarizeLaw(sumDto));
     }
 }

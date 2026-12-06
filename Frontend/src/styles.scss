@@ -25,6 +25,7 @@
   --icon-color: var(--text-tertiary);
   --focus-color: var(--black-color);
   --disabled-bg: #eaeaea;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23111111' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   /* Theme Defaults */
   --primary-color: var(--black-color);
@@ -69,6 +70,7 @@ html[data-theme='dark'] {
   --icon-color: var(--text-tertiary);
   --focus-color: var(--text-primary);
   --disabled-bg: #222222;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23f8f7f5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   /* Theme Defaults */
   --primary-color: var(--text-primary);
@@ -199,6 +201,7 @@ h5 {
 
 .table-responsive {
   width: 100%;
+  overflow-x: auto;
 }
 
 .table {
@@ -299,6 +302,17 @@ a {
   color: var(--text-disabled);
 }
 
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 0.7rem 0.5rem;
+  padding-right: 2.4rem;
+  cursor: pointer;
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
@@ -315,7 +329,7 @@ a {
   input,
   select,
   textarea {
-    background: transparent;
+    background-color: transparent;
     border: none;
     /* Only a bottom border, like a dotted line on a paper form */
     border-bottom: var(--border-width) solid var(--border-color);
@@ -331,6 +345,10 @@ a {
       outline: none;
       border-bottom: var(--border-width) solid var(--focus-color);
     }
+  }
+
+  select {
+    padding-right: 2.4rem;
   }
 
   textarea {
