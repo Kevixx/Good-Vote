@@ -36,6 +36,15 @@ public class NewsRepository : INewsRepository
             .FirstOrDefaultAsync(n => n.Id == id);
     }
 
+    public async Task<NewsItem?> GetByExternalSourceAsync(string sourceName, string externalSourceId)
+    {
+        return await _context.NewsItems
+            .AsNoTracking()
+            .FirstOrDefaultAsync(n =>
+                n.SourceName == sourceName &&
+                n.ExternalSourceId == externalSourceId);
+    }
+
     public async Task<IEnumerable<NewsItem>> GetAllAsync()
     {
         return await QueryWithIncludes()

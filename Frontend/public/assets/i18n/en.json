@@ -267,8 +267,8 @@
   "NEWS": {
     "KICKER": "Civic Feed & Accountability Ledger",
     "TITLE": "Political News & Actions",
-    "SUBTITLE": "Track election announcements and concrete political actions by location. Only verified political actions—especially those tied to election promises—affect candidate and party scores.",
-    "PUBLISH_BUTTON": "Log Announcement / Action",
+    "SUBTITLE": "Official election announcements, legislation, and verified political actions synced from trusted public channels. Only verified actions—especially those tied to election promises—affect candidate and party scores.",
+    "OFFICIAL_CHANNELS_BADGE": "Verified Official Channels Only",
     "PROMISE_BONUS": "Promise Match",
     "INFO_ZERO_PTS": "Info · 0 pts",
     "PROMISE_REF": "Election Promise",

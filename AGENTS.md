@@ -74,7 +74,11 @@ Every new feature, refactor, and bug fix across both `Frontend/` and `Backend/` 
 - **No Secrets in Git:** Never commit database connection strings, service-role keys, or tokens. Backend local secrets use .NET User Secrets (`dotnet user-secrets`); production secrets are injected via Railway/Vercel/GitHub Actions environment variables.
 - **DTO Contract Synchronization:** Whenever you add, rename, or change a property or route on the backend (`Backend/Core/DTOs/`, `Backend/Controllers/`), update the matching frontend DTO (`Frontend/src/app/shared/dtos/`), service (`Frontend/src/app/core/services/`), and tests in the same change. Remember that ASP.NET Core serializes C# `PascalCase` properties to JSON `camelCase` by default.
 - **Responsive UI Standard:** All Frontend views and shared components must adapt cleanly across mobile (`<= 640px`), tablet (`641px–900px`), and desktop (`> 900px`) viewports without horizontal overflow or mismatched sibling control heights (see [`Frontend/AGENTS.md`](Frontend/AGENTS.md)).
-- **UTC Timestamps & UUIDs:** All entity IDs are UUIDs (`Guid` in C#, `string` in TypeScript). All persisted timestamps must be UTC (`DateTime.UtcNow`).
+- **UTC Timestamps & UUIDs (ISO 8601):** All entity IDs are UUIDs (`Guid` in C#, `string` in TypeScript). All persisted and logged timestamps must be ISO 8601 UTC (`DateTime.UtcNow`).
+- **ISO/IEC 27001 Auditability & Hardening:** Every state-changing backend operation must record an immutable event via `IAuditService.RecordAsync(...)`. Never log or persist raw JWTs, passwords, secrets, or unredacted PII; preserve `X-Correlation-ID`, HTTP security headers, rate limiting, and `/health` + `/ready` probes (**ISO/IEC 25010**).
+- **ISO/IEC 27701 Privacy & Data Minimization:** Never store raw government IDs or passport scans in application tables (only verification status, jurisdiction, and non-reversible salted hashes).
+- **ISO Data & Accessibility Standards:** Normalize country/region metadata to **ISO 3166**, i18n bundles to **ISO 639-1**, and Angular UI semantics/contrast/keyboard navigation to **ISO/IEC 40500 (WCAG 2.1 AA)**.
+- **Unbiased Candidate Discovery:** Candidate discovery lists must always be presented in an unbiased randomized order (never sorted alphabetically, chronologically, or by campaign spend).
 
 ---
 

@@ -52,6 +52,10 @@ public class NewsItemDto
     public bool IsRelevantToPromise { get; set; }
     public string? PromiseReference { get; set; }
     public string? SourceUrl { get; set; }
+    public string? SourceName { get; set; }
+    public string? SourceTier { get; set; }
+    public string? SourceOwnership { get; set; }
+    public string? ExternalSourceId { get; set; }
     public string? LawDocumentText { get; set; }
     public string? AiSummary { get; set; }
     public int BasePoints { get; set; }
@@ -82,6 +86,10 @@ public class CreateNewsItemDto
     public bool IsRelevantToPromise { get; set; }
     public string? PromiseReference { get; set; }
     public string? SourceUrl { get; set; }
+    public string? SourceName { get; set; }
+    public string? SourceTier { get; set; }
+    public string? SourceOwnership { get; set; }
+    public string? ExternalSourceId { get; set; }
     public string? LawDocumentText { get; set; }
     public string? AiSummary { get; set; }
     public Guid? CandidateProfileId { get; set; }

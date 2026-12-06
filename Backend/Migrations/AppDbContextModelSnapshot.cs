@@ -224,6 +224,9 @@ namespace Backend.Migrations
                     b.Property<Guid?>("ElectionId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ExternalSourceId")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsRelevantToPromise")
                         .HasColumnType("boolean");
 
@@ -250,6 +253,15 @@ namespace Backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("SourceName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceOwnership")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceTier")
+                        .HasColumnType("text");
+
                     b.Property<string>("SourceUrl")
                         .HasColumnType("text");
 
@@ -270,6 +282,9 @@ namespace Backend.Migrations
                     b.HasIndex("CandidateProfileId");
 
                     b.HasIndex("ElectionId");
+
+                    b.HasIndex("SourceName", "ExternalSourceId")
+                        .IsUnique();
 
                     b.ToTable("NewsItems");
                 });

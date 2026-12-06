@@ -51,6 +51,10 @@ public class AppDbContext : DbContext
 
         // News & Political Action ledger
         modelBuilder.Entity<NewsItem>()
+            .HasIndex(n => new { n.SourceName, n.ExternalSourceId })
+            .IsUnique();
+
+        modelBuilder.Entity<NewsItem>()
             .HasOne(n => n.CandidateProfile)
             .WithMany()
             .HasForeignKey(n => n.CandidateProfileId)

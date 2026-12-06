@@ -23,19 +23,23 @@ Backend/
 ├── Dockerfile                           # Multi-stage Release container build
 ├── appsettings.json                     # Non-secret config (Urls:FrontendUrl, Jwt:Authority/ValidIssuer)
 ├── Controllers/                         # HTTP Presentation Layer (thin, [Authorize] by default)
+│   ├── AuditController.cs
 │   ├── CandidateController.cs
 │   ├── ElectionController.cs
+│   ├── NewsController.cs
 │   ├── PartyController.cs
+│   ├── PromiseController.cs
 │   └── UserController.cs
 ├── Core/                                # Domain & Application Layer (no EF Core / HTTP coupling)
-│   ├── Models/                          # Domain entities (CandidateProfile, PoliticalParty, Election)
-│   ├── DTOs/                            # Request/Response contracts (CandidateDto, Create*Dto)
+│   ├── Models/                          # Domain entities (CandidateProfile, PoliticalParty, Election, NewsItem, CandidatePromise, AuditLog)
+│   ├── DTOs/                            # Request/Response contracts (CandidateDto, Create*Dto, NewsDtos, PromiseDtos, AuditLogDto)
 │   ├── Interfaces/
-│   │   ├── Services/                    # ICandidateService, IPartyService, IElectionService
-│   │   └── Repositories/                # ICandidateRepository, IPartyRepository, IElectionRepository
-│   └── Services/                        # Business logic (CandidateService, PartyService, ElectionService)
-├── Infrastructure/                      # Persistence Layer (EF Core / Npgsql)
-│   ├── Databases/AppDbContext.cs        # DbSets, unique indexes, many-to-many Fluent config
+│   │   ├── Services/                    # IAuditService, ICandidateService, IPartyService, IElectionService, INewsService, ILawSummaryService, IPromiseService
+│   │   └── Repositories/                # IAuditRepository, ICandidateRepository, IPartyRepository, IElectionRepository, INewsRepository, IPromiseRepository
+│   └── Services/                        # Business logic & deterministic scoring/summarization
+├── Infrastructure/                      # Persistence & HTTP Cross-Cutting Layer
+│   ├── Databases/AppDbContext.cs        # DbSets, unique indexes, cascade rules, audit indexes
+│   ├── Middleware/                      # SecurityHeadersMiddleware, CorrelationIdAndAuditLoggingMiddleware
 │   └── Repositories/                    # EF Core implementations of I*Repository
 └── Migrations/                          # Code-First PostgreSQL migrations
 ```
@@ -97,6 +101,13 @@ Backend/
 - **Database Integrity:** Enforce invariants in `AppDbContext.OnModelCreating` (e.g., `.HasIndex(c => c.UserId).IsUnique()` and cascade deletes on join tables) in addition to service-layer checks.
 - **Migrations:** Whenever `Core/Models/` or `AppDbContext.cs` changes, generate a versioned migration (`dotnet ef migrations add <DescriptiveName>`) and inspect the generated SQL/migration file before committing.
 - **Secrets:** Never put `ConnectionStrings:DefaultConnection` in `appsettings.json`. Use `dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<value>"` locally and Railway environment variables in production.
+
+### ISO/IEC 27001, 27701 & 25010 Engineering Controls
+- **Immutable Audit Trail (`IAuditService`):** Every new state-changing service method must call `IAuditService.RecordAsync(...)` with `actorUserId`, `action`, `entityType`, `entityId`, and sanitized `details`. Never include raw JWTs, Bearer tokens, passwords, connection strings, or raw PII in logs or audit details (`AuditService.SanitizeDetails` strips control characters and redacts secrets).
+- **Structured ISO 8601 Logging & Correlation:** Preserve JSON console logging (`TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ"`, `UseUtcTimestamp = true`) and `CorrelationIdAndAuditLoggingMiddleware` (`X-Correlation-ID` sanitization + automatic `401`/`403` security-denial audit recording).
+- **Security Headers & Rate Limiting:** Preserve `SecurityHeadersMiddleware` (`CSP`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on authenticated `/api/*`) and ASP.NET Core rate limiting (`GlobalLimiter` + named policies such as `[EnableRateLimiting("ai-summarize")]` on costly/abuse-prone endpoints).
+- **Health & Readiness Probes (ISO/IEC 25010):** Keep `GET /health` (liveness) and `GET /ready` (`CanConnectAsync()` DB readiness) operational and anonymous.
+- **Unbiased Candidate Discovery:** Always randomize discovery output in `CandidateService.GetAllCandidatesAsync` via `CandidateService.ShuffleUnbiased` (`RandomNumberGenerator.GetInt32`); never return candidates sorted alphabetically or by registration time.
 
 ---
 

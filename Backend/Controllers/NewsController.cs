@@ -69,6 +69,7 @@ public class NewsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = "OfficialPublisher")]
     public async Task<IActionResult> CreateNewsItem([FromBody] CreateNewsItemDto dto)
     {
         if (!User.TryGetUserId(out var userId))
@@ -111,6 +112,7 @@ public class NewsController : ControllerBase
     }
 
     [HttpPost("summarize-law")]
+    [Authorize(Policy = "OfficialPublisher")]
     [EnableRateLimiting("ai-summarize")]
     public async Task<IActionResult> SummarizeLaw([FromBody] SummarizeLawRequestDto dto)
     {

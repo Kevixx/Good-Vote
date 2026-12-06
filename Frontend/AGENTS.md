@@ -8,7 +8,7 @@ Read the repository-wide [`../AGENTS.md`](../AGENTS.md) first. This guide covers
 
 - **Framework:** Angular `22.1.x` (Standalone Components, Signals, Reactive Forms, `@angular/build:application`)
 - **Language:** TypeScript `6.0.x` (strict compiler & template options in `tsconfig.json`)
-- **Styling:** SCSS (`src/styles.scss` + component-scoped `*.scss`; production budget warns at `4kB`, errors at `8kB` per component)
+- **Styling:** SCSS (`src/styles.scss` + component-scoped `*.scss`; production budget warns at `8kB`, errors at `16kB` per component)
 - **Auth Client:** `@supabase/supabase-js` wrapped exclusively inside `AuthService`
 - **Localization (i18n):** `@ngx-translate/core` + `@ngx-translate/http-loader` (`public/assets/i18n/en.json`), preloaded via `provideAppInitializer` in `src/app/app.config.ts`
 - **Testing:** Vitest `4.x` via `@angular/build:unit-test` with `@vitest/browser-playwright` (headless Chromium) & `@vitest/coverage-v8`
@@ -34,14 +34,16 @@ Frontend/
         ├── core/                    # Singleton services & functional route guards
         │   ├── auth/                # AuthService (Supabase Auth wrapper)
         │   ├── guards/              # authGuard, candidateGuard (CanActivateFn)
-        │   └── services/            # candidate/, election/, party/, theme.service.ts
+        │   └── services/            # candidate/, election/, news/, party/, promise/, theme.service.ts
         ├── shared/                  # Cross-feature reusable UI & contracts
         │   ├── components/          # Pure/presentational UI (candidate-card, badges, icon, logo, navbar, tooltip, main-layout-component)
         │   └── dtos/                # TypeScript interfaces matching Backend/Core/DTOs/
         └── features/                # Route-level smart/container feature views
+            ├── intro/               # Public landing & mission page
             ├── access/              # login, forgot-password, update-password
             ├── dashboard/           # Authenticated landing page
-            ├── candidate/           # candidate-list, candidacy-profile
+            ├── candidate/           # candidate-list, candidate-detail, candidacy-profile
+            ├── news/                # news-page (laws, AI summaries, peer verifications, scoreboard)
             ├── party/               # create-party
             └── election/            # create-election
 ```
@@ -89,6 +91,11 @@ Frontend/
 - **No Hardcoded User-Facing Text:** Every visible label, button, validation hint, and error message must live in `public/assets/i18n/en.json` and be rendered with `TranslatePipe` or `this.translate.instant(...)`.
 - **Clean Subscription Lifecycle:** HTTP `HttpClient` observables complete automatically; for any long-lived observable stream, use `takeUntilDestroyed()` or the `async` pipe.
 - **File Naming:** Follow the existing convention in each folder (`*.ts`, `*.html`, `*.scss`, `*.spec.ts`, `*.service.ts`, `*-guard.ts`, `*-dto.ts`).
+- **ISO Compliance & Fairness (ISO 639-1, ISO/IEC 40500 / WCAG 2.1 AA, ISO/IEC 27001):**
+  - Keep all i18n bundles under ISO 639-1 codes (`public/assets/i18n/en.json`, etc.) with zero hardcoded visible strings.
+  - Follow WCAG 2.1 AA / ISO/IEC 40500 semantics: explicit `<label>` or `aria-label` on icon/form controls, visible keyboard focus, semantic landmarks, and sufficient contrast in both light and dark themes.
+  - Never log JWT tokens, passwords, or raw personal identifiers to `console` or store secrets in `localStorage`.
+  - Keep candidate discovery lists randomly ordered (`CandidateListComponent.shuffleUnbiased`) — never sort discovery results alphabetically or chronologically.
 
 ---
 
@@ -103,7 +110,7 @@ Every page, form, and shared component must work cleanly from small phones to wi
 - **Flex/Grid Overflow Safety:** Always use `minmax(0, 1fr)` on CSS Grid columns and `min-width: 0` on growing flex children (`flex: 1`) so long text, URLs, or badges never blow out container widths.
 - **Sibling Control Alignment:** In horizontal action bars (e.g., primary submit + delete icon button), use `align-items: stretch` so sibling buttons automatically match heights across all screen sizes and font scales.
 - **Touch & Tap Targets:** Keep interactive buttons and icon controls comfortably clickable on mobile (at least `~40px–44px` hit height/width) and avoid relying solely on hover tooltips for critical actions.
-- **Fluid Typography & Tables:** Use `clamp(...)` for display/page headings, wrap wide data tables in `.table-responsive` (`overflow-x: auto`), and stay within Angular's `4kB` warning / `8kB` error per-component SCSS budget by placing reusable primitives in `src/styles.scss`.
+- **Fluid Typography & Tables:** Use `clamp(...)` for display/page headings, wrap wide data tables in `.table-responsive` (`overflow-x: auto`), and stay within Angular's `8kB` warning / `16kB` error per-component SCSS budget by placing reusable primitives in `src/styles.scss`.
 - **Viewport Verification:** Whenever creating or modifying UI layouts, verify structure and readability at mobile (`375px`), tablet (`768px`), and desktop (`1280px`).
 
 ---

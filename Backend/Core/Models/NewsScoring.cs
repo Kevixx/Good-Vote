@@ -64,6 +64,24 @@ public static class LawAttachmentRoles
     }
 }
 
+public static class SourceTiers
+{
+    public const string Tier1Official = "Tier1Official";
+    public const string Tier2AccreditedMedia = "Tier2AccreditedMedia";
+
+    public static readonly IReadOnlyList<string> Allowed =
+    [
+        Tier1Official,
+        Tier2AccreditedMedia
+    ];
+
+    public static string? Normalize(string? tier)
+    {
+        if (string.IsNullOrWhiteSpace(tier)) return null;
+        return Allowed.FirstOrDefault(t => t.Equals(tier.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+}
+
 public static class ReactionTypes
 {
     public const string Support = "Support";

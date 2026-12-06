@@ -1,17 +1,37 @@
-# Backend build & test coverage folders
-Backend/bin/
-Backend/obj/
-Backend.Tests/bin/
-Backend.Tests/obj/
-Backend.Tests/TestResults/
-Backend.Tests/CoverageReport/
+# .NET build, test, & coverage artifacts (Backend, Backend.Tests, IngestionWorker, etc.)
+**/bin/
+**/obj/
+**/TestResults/
+**/CoverageReport/
+*.user
+*.suo
+*.cache
+*.nupkg
+
+# Frontend / Node build & coverage artifacts
+**/node_modules/
+Frontend/dist/
+Frontend/coverage/
+Frontend/.angular/
+npm-debug.log*
 
 # Local environment secrets
 .env
 **/.env
+**/.env.local
+**/appsettings.*.local.json
 !**/.env.example
 
-# Local IDE settings
+# Local IDE & OS files
 .vscode/
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.log
+
+# Local scratch / export artifacts
 SOMEWHERE.pdf
 report.tex

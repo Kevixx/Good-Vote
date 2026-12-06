@@ -6,9 +6,7 @@
             <p class="page-subtitle">{{ 'NEWS.SUBTITLE' | translate }}</p>
         </div>
 
-        <button type="button" class="btn-primary" (click)="toggleComposer()">
-            {{ (showComposer() ? 'COMMON.CLOSE' : 'NEWS.PUBLISH_BUTTON') | translate }}
-        </button>
+        <span class="official-badge">{{ 'NEWS.OFFICIAL_CHANNELS_BADGE' | translate }}</span>
     </header>
 
     <!-- Changeable Location Filter Bar -->
@@ -48,204 +46,6 @@
         </div>
     </section>
 
-    <!-- Publish Election Announcement / Political Action / Law or Reform Form -->
-    @if (showComposer()) {
-    <section class="composer-card">
-        <div class="composer-header">
-            <h2>{{ 'NEWS.COMPOSER.TITLE' | translate }}</h2>
-            @if (composerForm.controls.type.value !== 'LawOrReform') {
-            <span class="points-preview" [class.positive]="previewPoints() > 0" [class.negative]="previewPoints() < 0">
-                {{ 'NEWS.COMPOSER.POINTS_PREVIEW' | translate }}:
-                {{ previewPoints() > 0 ? '+' + previewPoints() : previewPoints() }} pts
-            </span>
-            }
-        </div>
-
-        <form [formGroup]="composerForm" (ngSubmit)="onPublish()">
-            <div class="composer-grid">
-                <div class="form-group">
-                    <label>{{ 'NEWS.COMPOSER.TYPE_LABEL' | translate }}</label>
-                    <select formControlName="type">
-                        @for (type of newsTypes; track type) {
-                        <option [value]="type">{{ ('NEWS.TYPES.' + type.toUpperCase()) | translate }}</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>{{ 'NEWS.COMPOSER.OUTCOME_LABEL' | translate }}</label>
-                    <select formControlName="outcome">
-                        @for (outcome of outcomes; track outcome) {
-                        <option [value]="outcome">{{ ('NEWS.OUTCOMES.' + outcome.toUpperCase()) | translate }}</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>{{ 'NEWS.COMPOSER.SCOPE_LABEL' | translate }}</label>
-                    <select formControlName="scope">
-                        @for (scope of scopes; track scope) {
-                        <option [value]="scope">{{ ('ELECTION.SCOPES.' + scope.toUpperCase()) | translate }}</option>
-                        }
-                    </select>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>{{ 'NEWS.COMPOSER.TITLE_LABEL' | translate }}</label>
-                <input type="text" formControlName="title"
-                    placeholder="{{ 'NEWS.COMPOSER.TITLE_PLACEHOLDER' | translate }}" required />
-            </div>
-
-            <!-- Law / Reform Document & AI Summarizer -->
-            @if (composerForm.controls.type.value === 'LawOrReform') {
-            <div class="form-group">
-                <div class="ai-header-row">
-                    <label>{{ 'NEWS.LAW.DOCUMENT_LABEL' | translate }}</label>
-                    <button type="button" class="btn-secondary small-btn" [disabled]="isSummarizing()"
-                        [class.loading]="isSummarizing()" (click)="summarizeWithAi()">
-                        <span class="btn-label">{{ 'NEWS.LAW.AI_SUMMARIZE_BTN' | translate }}</span>
-                    </button>
-                </div>
-                <textarea formControlName="lawDocumentText" rows="4"
-                    placeholder="{{ 'NEWS.LAW.DOCUMENT_PLACEHOLDER' | translate }}"></textarea>
-            </div>
-
-            <div class="form-group">
-                <label>{{ 'NEWS.LAW.AI_SUMMARY_LABEL' | translate }}</label>
-                <textarea formControlName="aiSummary" rows="3"
-                    placeholder="{{ 'NEWS.LAW.AI_SUMMARY_PLACEHOLDER' | translate }}"></textarea>
-            </div>
-
-            <!-- Attach Multiple Politicians to Law -->
-            <div class="form-group">
-                <label>{{ 'NEWS.LAW.ATTACH_POLITICIANS' | translate }}</label>
-                <div class="attach-row">
-                    <select [ngModel]="attachCandidateId()" [ngModelOptions]="{ standalone: true }"
-                        (ngModelChange)="attachCandidateId.set($event)">
-                        <option value="">{{ 'NEWS.LAW.SELECT_POLITICIAN' | translate }}</option>
-                        @for (cand of candidates(); track cand.id) {
-                        <option [value]="cand.id">{{ cand.firstName }} {{ cand.lastName }}</option>
-                        }
-                    </select>
-
-                    <select [ngModel]="attachRole()" [ngModelOptions]="{ standalone: true }"
-                        (ngModelChange)="attachRole.set($event)">
-                        @for (role of lawRoles; track role) {
-                        <option [value]="role">{{ ('NEWS.LAW.ROLES.' + role.toUpperCase()) | translate }}</option>
-                        }
-                    </select>
-
-                    <select [ngModel]="attachOutcome()" [ngModelOptions]="{ standalone: true }"
-                        (ngModelChange)="attachOutcome.set($event)">
-                        @for (outcome of outcomes; track outcome) {
-                        <option [value]="outcome">{{ ('NEWS.OUTCOMES.' + outcome.toUpperCase()) | translate }}</option>
-                        }
-                    </select>
-
-                    <button type="button" class="btn-secondary small-btn" [disabled]="!attachCandidateId()"
-                        (click)="addLawAttachment()">
-                        {{ 'CANDIDATE.ADD_ELECTION' | translate }}
-                    </button>
-                </div>
-
-                <label class="checkbox-row compact">
-                    <input type="checkbox" [ngModel]="attachPromiseMatch()" [ngModelOptions]="{ standalone: true }"
-                        (ngModelChange)="attachPromiseMatch.set($event)" />
-                    <span>{{ 'NEWS.LAW.ATTACH_PROMISE_MATCH' | translate }}</span>
-                </label>
-
-                @if (lawAttachments().length > 0) {
-                <div class="selected-tags">
-                    @for (att of lawAttachments(); track att.candidateProfileId) {
-                    <span class="selected-tag">
-                        {{ getCandidateName(att.candidateProfileId) }} · {{ att.role }} ({{ att.outcome }})
-                        <button type="button" class="tag-remove" (click)="removeLawAttachment(att.candidateProfileId)"
-                            aria-label="Remove">×</button>
-                    </span>
-                    }
-                </div>
-                }
-            </div>
-            }
-
-            <div class="form-group">
-                <label>{{ 'NEWS.COMPOSER.SUMMARY_LABEL' | translate }}</label>
-                <textarea formControlName="summary" rows="3"
-                    placeholder="{{ 'NEWS.COMPOSER.SUMMARY_PLACEHOLDER' | translate }}" required></textarea>
-            </div>
-
-            <div class="composer-grid">
-                @if (composerForm.controls.type.value !== 'LawOrReform') {
-                <div class="form-group">
-                    <label>{{ 'NEWS.COMPOSER.CANDIDATE_LABEL' | translate }}</label>
-                    <select formControlName="candidateProfileId">
-                        <option value="">{{ 'NEWS.COMPOSER.NONE' | translate }}</option>
-                        @for (cand of candidates(); track cand.id) {
-                        <option [value]="cand.id">{{ cand.firstName }} {{ cand.lastName }}</option>
-                        }
-                    </select>
-                </div>
-                }
-
-                <div class="form-group">
-                    <label>{{ 'NEWS.COMPOSER.ELECTION_LABEL' | translate }}</label>
-                    <select formControlName="electionId">
-                        <option value="">{{ 'NEWS.COMPOSER.NONE' | translate }}</option>
-                        @for (el of elections(); track el.id) {
-                        <option [value]="el.id">{{ el.title }}</option>
-                        }
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>{{ 'NEWS.COMPOSER.SOURCE_LABEL' | translate }}</label>
-                    <input type="url" formControlName="sourceUrl" placeholder="https://..." />
-                </div>
-            </div>
-
-            <div class="composer-grid">
-                <div class="form-group">
-                    <label>{{ 'ELECTION.CREATE_ELECTION.FORM.COUNTRY_LABEL' | translate }}</label>
-                    <input type="text" formControlName="country" />
-                </div>
-                <div class="form-group">
-                    <label>{{ 'ELECTION.CREATE_ELECTION.FORM.REGION_LABEL' | translate }}</label>
-                    <input type="text" formControlName="region" />
-                </div>
-                <div class="form-group">
-                    <label>{{ 'ELECTION.CREATE_ELECTION.FORM.CITY_LABEL' | translate }}</label>
-                    <input type="text" formControlName="city" />
-                </div>
-            </div>
-
-            <label class="checkbox-row">
-                <input type="checkbox" formControlName="isRelevantToPromise" />
-                <span>{{ 'NEWS.COMPOSER.PROMISE_RELEVANT_LABEL' | translate }}</span>
-            </label>
-
-            @if (composerForm.controls.isRelevantToPromise.value || composerForm.controls.type.value === 'PromiseUpdate') {
-            <div class="form-group">
-                <label>{{ 'NEWS.COMPOSER.PROMISE_REF_LABEL' | translate }}</label>
-                <input type="text" formControlName="promiseReference"
-                    placeholder="{{ 'NEWS.COMPOSER.PROMISE_REF_PLACEHOLDER' | translate }}" />
-            </div>
-            }
-
-            <div class="composer-actions">
-                <button type="submit" class="btn-primary" [disabled]="composerForm.invalid || isSubmitting()"
-                    [class.loading]="isSubmitting()">
-                    <span class="btn-label">{{ 'NEWS.COMPOSER.SUBMIT' | translate }}</span>
-                </button>
-            </div>
-        </form>
-
-        @if (errorMessage()) {
-        <p class="message error">{{ errorMessage() }}</p>
-        }
-    </section>
-    }
-
     <!-- Category Tabs -->
     <div class="tabs-bar">
         <div class="tab-buttons">
@@ -282,6 +82,10 @@
                 <div class="news-meta-top">
                     <span class="type-pill">{{ ('NEWS.TYPES.' + item.type.toUpperCase()) | translate }}</span>
                     <span class="location-pill">{{ formatLocation(item) }}</span>
+
+                    @if (item.sourceTier) {
+                    <span class="source-tier-pill">{{ item.sourceTier }}</span>
+                    }
 
                     @if (item.type !== 'ElectionAnnouncement' && item.type !== 'LawOrReform') {
                     <span class="score-pill" [class.positive]="(item.effectivePoints ?? item.awardedPoints) > 0"
@@ -362,6 +166,11 @@
                         }
                         @if (item.electionTitle) {
                         <span class="meta-text">{{ item.electionTitle }}</span>
+                        }
+                        @if (item.sourceName) {
+                        <span class="meta-text">
+                            {{ item.sourceName }}@if (item.sourceOwnership) { · {{ item.sourceOwnership }} }
+                        </span>
                         }
                         @if (item.sourceUrl) {
                         <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer" class="meta-link">

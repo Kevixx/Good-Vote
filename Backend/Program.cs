@@ -114,10 +114,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("OfficialPublisher", policy =>
+        policy.RequireRole("Admin", "ElectionAuthority", "Moderator"));
+});
 
 // Register Services
 builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IIngestionService, IngestionService>();
 builder.Services.AddScoped<ICandidateService, CandidateService>();
 builder.Services.AddScoped<IPartyService, PartyService>();
 builder.Services.AddScoped<IElectionService, ElectionService>();

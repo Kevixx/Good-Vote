@@ -65,6 +65,10 @@ export interface NewsItemDto {
   isRelevantToPromise: boolean;
   promiseReference?: string;
   sourceUrl?: string;
+  sourceName?: string;
+  sourceTier?: string;
+  sourceOwnership?: string;
+  externalSourceId?: string;
   lawDocumentText?: string;
   aiSummary?: string;
   basePoints: number;
@@ -94,6 +98,10 @@ export interface CreateNewsItemDto {
   isRelevantToPromise: boolean;
   promiseReference?: string;
   sourceUrl?: string;
+  sourceName?: string;
+  sourceTier?: string;
+  sourceOwnership?: string;
+  externalSourceId?: string;
   lawDocumentText?: string;
   aiSummary?: string;
   candidateProfileId?: string;
