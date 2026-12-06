@@ -56,9 +56,11 @@
       </div>
 
       <button type="submit"
-        [disabled]="!email || !password || isLoading || (!isLoginMode && !repeatPassword) || (!isLoginMode && !name)"
-        [class.loading]="isLoading" class="btn-primary btn-wide">
-        {{ isLoginMode ? ('ACCESS.LOGIN.BUTTON_LOGIN' | translate) : ('ACCESS.LOGIN.BUTTON_REGISTER' | translate) }}
+        [disabled]="!email || !password || isLoading() || (!isLoginMode && !repeatPassword) || (!isLoginMode && !name)"
+        [class.loading]="isLoading()" class="btn-primary btn-wide">
+        <span class="btn-label">
+          {{ isLoginMode ? ('ACCESS.LOGIN.BUTTON_LOGIN' | translate) : ('ACCESS.LOGIN.BUTTON_REGISTER' | translate) }}
+        </span>
       </button>
     </form>
 

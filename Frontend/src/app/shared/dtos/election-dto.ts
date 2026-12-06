@@ -1,35 +1,11 @@
-export type ElectionScope = 'Municipal' | 'Regional' | 'National' | 'Supranational' | 'Custom';
+import { ElectionScope } from '../constants/civic-catalog';
 
-export const ELECTION_SCOPES: readonly ElectionScope[] = [
-  'Municipal',
-  'Regional',
-  'National',
-  'Supranational',
-  'Custom',
-];
-
-export const COMMON_POSITIONS: readonly string[] = [
-  'Parliament',
-  'President',
-  'Prime Minister',
-  'EU Parliament',
-  'Mayor',
-  'City Council',
-  'Regional Assembly',
-];
-
-export const COMMON_BELIEFS: readonly string[] = [
-  'Healthcare',
-  'Education',
-  'Climate Action',
-  'Economy & Jobs',
-  'Housing',
-  'Digital Privacy',
-  'Public Safety',
-  'Anti-Corruption',
-  'Tax Reform',
-  'Civil Rights',
-];
+export {
+  COMMON_BELIEFS,
+  COMMON_POSITIONS,
+  ELECTION_SCOPES,
+  type ElectionScope,
+} from '../constants/civic-catalog';
 
 export interface ElectionDto {
   id: string;

@@ -68,12 +68,14 @@ builder.Services.AddScoped<ICandidateService, CandidateService>();
 builder.Services.AddScoped<IPartyService, PartyService>();
 builder.Services.AddScoped<IElectionService, ElectionService>();
 builder.Services.AddScoped<INewsService, NewsService>();
+builder.Services.AddScoped<IPromiseService, PromiseService>();
 
 // Register Repositories
 builder.Services.AddScoped<ICandidateRepository, CandidateRepository>();
 builder.Services.AddScoped<IPartyRepository, PartyRepository>();
 builder.Services.AddScoped<IElectionRepository, ElectionRepository>();
 builder.Services.AddScoped<INewsRepository, NewsRepository>();
+builder.Services.AddScoped<IPromiseRepository, PromiseRepository>();
 
 var app = builder.Build();
 

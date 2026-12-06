@@ -12,6 +12,8 @@ public class AppDbContext : DbContext
     public DbSet<Election> Elections { get; set; }
     public DbSet<CandidateElection> CandidateElections { get; set; }
     public DbSet<NewsItem> NewsItems { get; set; }
+    public DbSet<CandidatePromise> CandidatePromises { get; set; }
+    public DbSet<PromiseStatusUpdate> PromiseStatusUpdates { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -56,5 +58,24 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(n => n.ElectionId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // Itemized Candidate Promises & Append-Only Status Audit History
+        modelBuilder.Entity<CandidatePromise>()
+            .HasOne(p => p.CandidateProfile)
+            .WithMany()
+            .HasForeignKey(p => p.CandidateProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<CandidatePromise>()
+            .HasOne(p => p.Election)
+            .WithMany()
+            .HasForeignKey(p => p.ElectionId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<PromiseStatusUpdate>()
+            .HasOne(u => u.CandidatePromise)
+            .WithMany(p => p.StatusHistory)
+            .HasForeignKey(u => u.CandidatePromiseId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Backend.Core.Services;
 using Backend.Core.DTOs;
+using Backend.Core.Extensions;
+using Backend.Core.Services;
 
 namespace Backend.Controllers;
 
@@ -29,12 +29,8 @@ public class PartyController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateParty([FromBody] CreatePartyDto dto)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
-        {
+        if (!User.TryGetUserId(out var userId))
             return Unauthorized(new { message = "Invalid user token." });
-        }
 
         try
         {
@@ -59,7 +55,6 @@ public class PartyController : ControllerBase
     public async Task<IActionResult> GetParty(Guid id)
     {
         var party = await _partyService.GetPartyByIdAsync(id);
-
         if (party == null) return NotFound(new { message = "Party not found." });
 
         return Ok(new PartyDto

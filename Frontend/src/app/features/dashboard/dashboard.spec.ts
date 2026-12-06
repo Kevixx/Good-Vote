@@ -17,6 +17,7 @@ describe('DashboardComponent', () => {
   let mockCandidateService: {
     checkCandidacy: ReturnType<typeof vi.fn>;
     getAllCandidates: ReturnType<typeof vi.fn>;
+    getBeliefPool: ReturnType<typeof vi.fn>;
   };
   let mockElectionService: { getAllElections: ReturnType<typeof vi.fn> };
   let mockPartyService: { getAllParties: ReturnType<typeof vi.fn> };
@@ -27,6 +28,7 @@ describe('DashboardComponent', () => {
     mockCandidateService = {
       checkCandidacy: vi.fn().mockReturnValue(of(true)),
       getAllCandidates: vi.fn().mockReturnValue(of([])),
+      getBeliefPool: vi.fn().mockReturnValue(of([])),
     };
     mockElectionService = { getAllElections: vi.fn().mockReturnValue(of([])) };
     mockPartyService = { getAllParties: vi.fn().mockReturnValue(of([])) };

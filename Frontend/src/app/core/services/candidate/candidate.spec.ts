@@ -102,6 +102,9 @@ describe('CandidateService', () => {
 
     service.checkCandidacy().subscribe((isCandidate) => expect(isCandidate).toBe(true));
     httpMock.expectOne(`${environment.apiUrl}/candidate/isCandidate`).flush({ isCandidate: true });
+
+    service.getBeliefPool().subscribe((pool) => expect(pool).toEqual(['Climate Action', 'Open Science']));
+    httpMock.expectOne(`${environment.apiUrl}/candidate/beliefs`).flush(['Climate Action', 'Open Science']);
   });
 
   it('should fetch all candidates with or without multi-facet filter query params', () => {

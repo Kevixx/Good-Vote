@@ -90,6 +90,8 @@
       "KEYWORDS_LABEL": "Key Words",
       "KEYWORDS_PLACEHOLDER": "e.g., healthcare, education, climate change",
       "BELIEFS_LABEL": "Beliefs & Priority Topics",
+      "CUSTOM_BELIEF_PLACEHOLDER": "Add your own belief to the shared pool (e.g., Rural Transit)...",
+      "ADD_BELIEF": "Add Belief",
       "PARTY_LABEL": "Affiliated Parties",
       "PARTY_PLACEHOLDER": "Select one or more parties you are affiliated with...",
       "ELECTIONS_LABEL": "Elections & Contested Positions",
@@ -331,6 +333,42 @@
     },
     "MESSAGES": {
       "PUBLISH_ERROR": "Could not publish entry. Please check your inputs and try again."
+    }
+  },
+  "PROMISE": {
+    "TITLE": "Election Promises & Accountability Ledger",
+    "ADD_BUTTON": "Add Election Promise",
+    "UPDATE_STATUS_BUTTON": "Update Status",
+    "EVIDENCE": "View Evidence",
+    "EMPTY": "No itemized promises have been published yet.",
+    "RECENT_ACTIONS": "Recent Scored Political Actions",
+    "SCORECARD": {
+      "POINTS": "Score",
+      "KEPT_RATE": "Kept Rate"
+    },
+    "STATUS": {
+      "PROPOSED": "Proposed",
+      "INPROGRESS": "In Progress",
+      "FULFILLED": "Fulfilled",
+      "COMPROMISED": "Compromised",
+      "BROKEN": "Broken"
+    },
+    "FORM": {
+      "TITLE": "Promise Title",
+      "TITLE_PLACEHOLDER": "e.g., Cut student public transit fares by 20%",
+      "DETAILS": "Concrete Plan & Details",
+      "DETAILS_PLACEHOLDER": "Describe what you will deliver and how voters can verify it...",
+      "TOPIC": "Topic",
+      "TARGET_DATE": "Target Date (Optional)",
+      "SUBMIT": "Publish Promise",
+      "NEW_STATUS": "New Status",
+      "EVIDENCE_URL": "Public Evidence URL (Optional)",
+      "RATIONALE": "Status Explanation",
+      "RATIONALE_PLACEHOLDER": "Explain what happened and cite official action or vote...",
+      "SAVE_STATUS": "Save Status Update"
+    },
+    "MESSAGES": {
+      "ERROR": "Could not save promise update. Please check your inputs."
     }
   }
 }

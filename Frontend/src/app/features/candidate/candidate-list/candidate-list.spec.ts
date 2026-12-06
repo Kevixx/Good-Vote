@@ -16,7 +16,10 @@ import { PartyDto } from '../../../shared/dtos/party-dto';
 describe('CandidateListComponent', () => {
   let component: CandidateListComponent;
   let fixture: ComponentFixture<CandidateListComponent>;
-  let mockCandidateService: { getAllCandidates: ReturnType<typeof vi.fn> };
+  let mockCandidateService: {
+    getAllCandidates: ReturnType<typeof vi.fn>;
+    getBeliefPool: ReturnType<typeof vi.fn>;
+  };
   let mockElectionService: { getAllElections: ReturnType<typeof vi.fn> };
   let mockPartyService: { getAllParties: ReturnType<typeof vi.fn> };
   let router: Router;
@@ -70,6 +73,7 @@ describe('CandidateListComponent', () => {
   beforeEach(async () => {
     mockCandidateService = {
       getAllCandidates: vi.fn().mockReturnValue(of(sampleCandidates)),
+      getBeliefPool: vi.fn().mockReturnValue(of(['Education', 'Digital Privacy', 'Rural Transit'])),
     };
     mockElectionService = {
       getAllElections: vi.fn().mockReturnValue(of(sampleElections)),
@@ -104,6 +108,7 @@ describe('CandidateListComponent', () => {
     expect(component.elections()).toHaveLength(2);
     expect(component.parties()).toHaveLength(1);
     expect(component.availablePositions()).toContain('District Chair');
+    expect(component.beliefOptions()).toContain('Rural Transit');
     expect(component.getCandidateTags(sampleCandidates[0])).toEqual(['Education', 'Science']);
   });
 

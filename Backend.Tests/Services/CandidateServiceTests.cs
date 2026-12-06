@@ -216,4 +216,23 @@ public class CandidateServiceTests
         Assert.Single(byQuery);
         Assert.Equal("Alan", byQuery[0].FirstName);
     }
+
+    [Fact]
+    public async Task GetBeliefPoolAsync_CombinesDefaultsAndCustomCandidateBeliefsDeduplicatedAndSorted()
+    {
+        _repositoryMock.Setup(r => r.GetAllAsync()).ReturnsAsync([
+            new CandidateProfile { Id = Guid.NewGuid(), Beliefs = ["Open Science", "education", "  Rural Transit  "] },
+            new CandidateProfile { Id = Guid.NewGuid(), Beliefs = ["open science", ""] },
+            new CandidateProfile { Id = Guid.NewGuid(), Beliefs = null }
+        ]);
+
+        var pool = await _sut.GetBeliefPoolAsync();
+
+        Assert.Contains("Education", pool);
+        Assert.Contains("Healthcare", pool);
+        Assert.Contains("Open Science", pool);
+        Assert.Contains("Rural Transit", pool);
+        Assert.Equal(1, pool.Count(b => b.Equals("Open Science", StringComparison.OrdinalIgnoreCase)));
+        Assert.Equal(1, pool.Count(b => b.Equals("Education", StringComparison.OrdinalIgnoreCase)));
+    }
 }

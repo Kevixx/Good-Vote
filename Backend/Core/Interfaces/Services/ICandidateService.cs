@@ -10,5 +10,6 @@ public interface ICandidateService
     Task<CandidateProfile> UpdateProfileAsync(Guid userId, CandidateDto dto);
     Task DeleteProfileAsync(Guid userId);
     Task<IEnumerable<CandidateDto>> GetAllCandidatesAsync(CandidateFilterDto? filter = null);
+    Task<IReadOnlyList<string>> GetBeliefPoolAsync();
     Task<bool> IsCandidateAsync(Guid userId);
 }

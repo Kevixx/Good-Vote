@@ -73,17 +73,26 @@
                 </small>
             </div>
 
-            <!-- Beliefs / Policy Focus -->
+            <!-- Beliefs / Policy Focus (Common Pool + Custom) -->
             <div class="form-group">
                 <label>{{ 'CANDIDATE.BELIEFS_LABEL' | translate }}</label>
                 <div class="chip-grid">
-                    @for (belief of availableBeliefs; track belief) {
+                    @for (belief of availableBeliefs(); track belief) {
                     <button type="button" class="chip-btn"
                         [class.active]="profileForm.controls.beliefs.value.includes(belief)"
                         (click)="toggleBelief(belief)">
                         {{ belief }}
                     </button>
                     }
+                </div>
+
+                <div class="custom-belief-row">
+                    <input type="text" [(ngModel)]="customBelief" [ngModelOptions]="{ standalone: true }"
+                        placeholder="{{ 'CANDIDATE.CUSTOM_BELIEF_PLACEHOLDER' | translate }}"
+                        (keydown.enter)="$event.preventDefault(); addCustomBelief()" />
+                    <button type="button" class="btn-secondary add-btn" (click)="addCustomBelief()">
+                        {{ 'CANDIDATE.ADD_BELIEF' | translate }}
+                    </button>
                 </div>
             </div>
 
@@ -149,8 +158,10 @@
             <div class="actions-container">
                 <button type="submit" [disabled]="profileForm.invalid || isLoading() || noChangesMade()"
                     class="btn-primary btn-wide" [class.loading]="isLoading()">
-                    {{ (candidacyExists() ? 'CANDIDATE.CANDIDACY.BUTTON_UPDATE' : 'CANDIDATE.CANDIDACY.BUTTON_SUBMIT') |
-                    translate }}
+                    <span class="btn-label">
+                        {{ (candidacyExists() ? 'CANDIDATE.CANDIDACY.BUTTON_UPDATE' : 'CANDIDATE.CANDIDACY.BUTTON_SUBMIT') |
+                        translate }}
+                    </span>
                 </button>
 
                 @if (candidacyExists()) {

@@ -31,8 +31,7 @@ export class LoginComponent implements AfterViewInit {
 
   message = signal('');
   error = signal('');
-
-  isLoading = false;
+  isLoading = signal(false);
 
   private authService = inject(AuthService);
   private router = inject(Router);
@@ -48,7 +47,7 @@ export class LoginComponent implements AfterViewInit {
     this.resetMessages();
 
     try {
-      this.isLoading = true;
+      this.isLoading.set(true);
       if (this.isLoginMode) {
         await this.authService.login({ email: this.email, password: this.password });
 
@@ -92,7 +91,7 @@ export class LoginComponent implements AfterViewInit {
         );
       }
     } finally {
-      this.isLoading = false;
+      this.isLoading.set(false);
     }
   }
 

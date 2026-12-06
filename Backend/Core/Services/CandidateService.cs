@@ -130,6 +130,27 @@ public class CandidateService : ICandidateService
         return profiles.Select(MapToDto);
     }
 
+    public async Task<IReadOnlyList<string>> GetBeliefPoolAsync()
+    {
+        var profiles = await _repository.GetAllAsync();
+        var pool = new HashSet<string>(BeliefCatalog.Defaults, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var profile in profiles)
+        {
+            if (profile.Beliefs == null) continue;
+            foreach (var belief in profile.Beliefs)
+            {
+                var trimmed = belief?.Trim();
+                if (!string.IsNullOrWhiteSpace(trimmed))
+                {
+                    pool.Add(trimmed);
+                }
+            }
+        }
+
+        return pool.OrderBy(b => b, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     public async Task<bool> IsCandidateAsync(Guid userId)
     {
         var candidateId = await _repository.GetCandidateIdByUserIdAsync(userId);

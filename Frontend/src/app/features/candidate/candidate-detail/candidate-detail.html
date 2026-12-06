@@ -31,6 +31,34 @@
             }
         </header>
 
+        <!-- Accountability Scorecard Summary -->
+        @if (scorecard()) {
+        <section class="scorecard-strip" aria-label="Accountability scorecard">
+            <div class="metric-box">
+                <span class="kicker">{{ 'PROMISE.SCORECARD.POINTS' | translate }}</span>
+                <strong [class.positive]="scorecard()!.totalPoints > 0" [class.negative]="scorecard()!.totalPoints < 0">
+                    {{ scorecard()!.totalPoints > 0 ? '+' + scorecard()!.totalPoints : scorecard()!.totalPoints }} pts
+                </strong>
+            </div>
+            <div class="metric-box">
+                <span class="kicker">{{ 'PROMISE.SCORECARD.KEPT_RATE' | translate }}</span>
+                <strong>{{ scorecard()!.fulfillmentRatePercent }}%</strong>
+            </div>
+            <div class="metric-box">
+                <span class="kicker">{{ 'PROMISE.STATUS.FULFILLED' | translate }}</span>
+                <strong class="positive">{{ scorecard()!.fulfilledCount }}</strong>
+            </div>
+            <div class="metric-box">
+                <span class="kicker">{{ 'PROMISE.STATUS.INPROGRESS' | translate }}</span>
+                <strong>{{ scorecard()!.inProgressCount }}</strong>
+            </div>
+            <div class="metric-box">
+                <span class="kicker">{{ 'PROMISE.STATUS.BROKEN' | translate }}</span>
+                <strong class="negative">{{ scorecard()!.brokenCount }}</strong>
+            </div>
+        </section>
+        }
+
         @if ((candidate()!.partyNames?.length ?? 0) > 0) {
         <div class="meta-group">
             <span class="meta-label">{{ 'CANDIDATE.PARTY_LABEL' | translate }}</span>
@@ -80,6 +108,150 @@
         <section class="detail-section">
             <h2>{{ 'CANDIDATE.BIO_LABEL' | translate }}</h2>
             <p class="prose">{{ candidate()!.bio }}</p>
+        </section>
+        }
+
+        <!-- Itemized Election Promises & Verifiable Status Audit Trail -->
+        <section class="detail-section">
+            <div class="section-row">
+                <h2>{{ 'PROMISE.TITLE' | translate }}</h2>
+                @if (isOwner()) {
+                <button type="button" class="btn-primary small-btn" (click)="toggleAddPromise()">
+                    {{ (showAddPromise() ? 'COMMON.CLOSE' : 'PROMISE.ADD_BUTTON') | translate }}
+                </button>
+                }
+            </div>
+
+            @if (isOwner() && showAddPromise()) {
+            <form class="inline-form" [formGroup]="promiseForm" (ngSubmit)="submitPromise()">
+                <div class="form-group">
+                    <label>{{ 'PROMISE.FORM.TITLE' | translate }}</label>
+                    <input type="text" formControlName="title"
+                        placeholder="{{ 'PROMISE.FORM.TITLE_PLACEHOLDER' | translate }}" required />
+                </div>
+                <div class="form-group">
+                    <label>{{ 'PROMISE.FORM.DETAILS' | translate }}</label>
+                    <textarea formControlName="details" rows="3"
+                        placeholder="{{ 'PROMISE.FORM.DETAILS_PLACEHOLDER' | translate }}" required></textarea>
+                </div>
+                <div class="inline-grid">
+                    <div class="form-group">
+                        <label>{{ 'PROMISE.FORM.TOPIC' | translate }}</label>
+                        <select formControlName="topic">
+                            @for (topic of topicOptions; track topic) {
+                            <option [value]="topic">{{ topic }}</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>{{ 'PROMISE.FORM.TARGET_DATE' | translate }}</label>
+                        <input type="date" formControlName="targetDate" />
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary" [disabled]="promiseForm.invalid || isSavingPromise()"
+                    [class.loading]="isSavingPromise()">
+                    <span class="btn-label">{{ 'PROMISE.FORM.SUBMIT' | translate }}</span>
+                </button>
+            </form>
+            }
+
+            @if (promiseError()) {
+            <p class="message error">{{ promiseError() }}</p>
+            }
+
+            <div class="promise-list">
+                @for (promise of scorecard()?.promises ?? []; track promise.id) {
+                <div class="promise-item">
+                    <div class="promise-top">
+                        <span class="tag">{{ promise.topic }}</span>
+                        <span class="status-pill" [class.fulfilled]="promise.status === 'Fulfilled'"
+                            [class.broken]="promise.status === 'Broken'">
+                            {{ ('PROMISE.STATUS.' + promise.status.toUpperCase()) | translate }}
+                        </span>
+                    </div>
+                    <h3>{{ promise.title }}</h3>
+                    <p class="prose">{{ promise.details }}</p>
+
+                    @if (promise.statusHistory.length > 0) {
+                    <div class="history-list">
+                        @for (entry of promise.statusHistory; track entry.id) {
+                        <div class="history-entry">
+                            <span class="kicker">
+                                {{ entry.previousStatus }} → {{ entry.newStatus }} ·
+                                {{ entry.changedAt | date: 'mediumDate' }}
+                            </span>
+                            <p class="muted">{{ entry.rationale }}</p>
+                            @if (entry.evidenceUrl) {
+                            <a [href]="entry.evidenceUrl" target="_blank" rel="noopener noreferrer" class="evidence-link">
+                                {{ 'PROMISE.EVIDENCE' | translate }}
+                            </a>
+                            }
+                        </div>
+                        }
+                    </div>
+                    }
+
+                    @if (isOwner()) {
+                    <div class="owner-actions">
+                        <button type="button" class="btn-secondary small-btn"
+                            (click)="openStatusEditor(promise.id, promise.status)">
+                            {{ 'PROMISE.UPDATE_STATUS_BUTTON' | translate }}
+                        </button>
+                    </div>
+
+                    @if (editingPromiseId() === promise.id) {
+                    <form class="inline-form" [formGroup]="statusForm" (ngSubmit)="submitStatusUpdate(promise.id)">
+                        <div class="inline-grid">
+                            <div class="form-group">
+                                <label>{{ 'PROMISE.FORM.NEW_STATUS' | translate }}</label>
+                                <select formControlName="newStatus">
+                                    @for (st of promiseStatuses; track st) {
+                                    <option [value]="st">{{ ('PROMISE.STATUS.' + st.toUpperCase()) | translate }}</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>{{ 'PROMISE.FORM.EVIDENCE_URL' | translate }}</label>
+                                <input type="url" formControlName="evidenceUrl" placeholder="https://..." />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>{{ 'PROMISE.FORM.RATIONALE' | translate }}</label>
+                            <textarea formControlName="rationale" rows="2"
+                                placeholder="{{ 'PROMISE.FORM.RATIONALE_PLACEHOLDER' | translate }}" required></textarea>
+                        </div>
+                        <button type="submit" class="btn-primary small-btn"
+                            [disabled]="statusForm.invalid || isSavingPromise()" [class.loading]="isSavingPromise()">
+                            <span class="btn-label">{{ 'PROMISE.FORM.SAVE_STATUS' | translate }}</span>
+                        </button>
+                    </form>
+                    }
+                    }
+                </div>
+                } @empty {
+                <p class="muted">{{ 'PROMISE.EMPTY' | translate }}</p>
+                }
+            </div>
+        </section>
+
+        <!-- Recent Scored Political Actions -->
+        @if ((scorecard()?.recentActions?.length ?? 0) > 0) {
+        <section class="detail-section">
+            <h2>{{ 'PROMISE.RECENT_ACTIONS' | translate }}</h2>
+            <div class="promise-list">
+                @for (action of scorecard()!.recentActions; track action.id) {
+                <div class="action-row">
+                    <div>
+                        <strong>{{ action.title }}</strong>
+                        <p class="muted">{{ action.summary }}</p>
+                    </div>
+                    <span class="status-pill" [class.fulfilled]="action.awardedPoints > 0"
+                        [class.broken]="action.awardedPoints < 0">
+                        {{ action.awardedPoints > 0 ? '+' + action.awardedPoints : action.awardedPoints }} pts
+                    </span>
+                </div>
+                }
+            </div>
         </section>
         }
     </article>

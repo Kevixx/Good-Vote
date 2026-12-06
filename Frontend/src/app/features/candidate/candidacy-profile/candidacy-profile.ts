@@ -31,7 +31,8 @@ export class CandidacyProfileComponent implements OnInit {
   private partyService = inject(PartyService);
   private electionService = inject(ElectionService);
 
-  readonly availableBeliefs = COMMON_BELIEFS;
+  availableBeliefs = signal<string[]>([...COMMON_BELIEFS]);
+  customBelief = '';
 
   pageReady = signal(false);
   isLoading = signal(false);
@@ -69,14 +70,20 @@ export class CandidacyProfileComponent implements OnInit {
   ngOnInit(): void {
     forkJoin({
       profile: this.candidateService.getMyCandidateProfile(),
+      beliefPool: this.candidateService
+        .getBeliefPool()
+        .pipe(catchError(() => of([...COMMON_BELIEFS]))),
       parties: this.partyService.getAllParties().pipe(catchError(() => of([] as PartyDto[]))),
       elections: this.electionService
         .getAllElections()
         .pipe(catchError(() => of([] as ElectionDto[]))),
     }).subscribe({
-      next: ({ profile, parties, elections }) => {
+      next: ({ profile, beliefPool, parties, elections }) => {
         this.availableParties.set(parties);
         this.availableElections.set(elections);
+
+        const mergedPool = this.mergeBeliefs(beliefPool, profile?.beliefs ?? []);
+        this.availableBeliefs.set(mergedPool);
 
         if (profile) {
           this.candidate = profile;
@@ -113,6 +120,41 @@ export class CandidacyProfileComponent implements OnInit {
       : [...current, belief];
     this.profileForm.controls.beliefs.setValue(updated);
     this.profileForm.controls.beliefs.markAsDirty();
+  }
+
+  addCustomBelief(): void {
+    const trimmed = this.customBelief.trim();
+    if (!trimmed) return;
+
+    const existing = this.availableBeliefs().find(
+      (b) => b.toLowerCase() === trimmed.toLowerCase(),
+    );
+    const canonical = existing ?? trimmed;
+
+    if (!existing) {
+      this.availableBeliefs.update((pool) =>
+        [...pool, canonical].sort((a, b) => a.localeCompare(b)),
+      );
+    }
+
+    const current = this.profileForm.controls.beliefs.value;
+    if (!current.some((b) => b.toLowerCase() === canonical.toLowerCase())) {
+      this.profileForm.controls.beliefs.setValue([...current, canonical]);
+      this.profileForm.controls.beliefs.markAsDirty();
+    }
+
+    this.customBelief = '';
+  }
+
+  private mergeBeliefs(pool: string[], profileBeliefs: string[]): string[] {
+    const seen = new Map<string, string>();
+    for (const item of [...COMMON_BELIEFS, ...pool, ...profileBeliefs]) {
+      const trimmed = item.trim();
+      if (trimmed && !seen.has(trimmed.toLowerCase())) {
+        seen.set(trimmed.toLowerCase(), trimmed);
+      }
+    }
+    return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
   }
 
   toggleParty(partyId: string): void {

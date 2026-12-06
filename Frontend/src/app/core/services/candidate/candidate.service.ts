@@ -33,6 +33,10 @@ export class CandidateService {
     return this.http.get<CandidateDto>(`${this.backendUrl}/${id}`);
   }
 
+  getBeliefPool(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.backendUrl}/beliefs`);
+  }
+
   checkCandidacy(): Observable<boolean> {
     return this.http
       .get<{ isCandidate: boolean }>(`${this.backendUrl}/isCandidate`)

@@ -32,7 +32,7 @@ export class CandidateListComponent implements OnInit {
   private router = inject(Router);
 
   readonly scopes = ELECTION_SCOPES;
-  readonly beliefOptions = COMMON_BELIEFS;
+  beliefOptions = signal<string[]>([...COMMON_BELIEFS]);
 
   candidates = signal<CandidateDto[]>([]);
   elections = signal<ElectionDto[]>([]);
@@ -72,11 +72,15 @@ export class CandidateListComponent implements OnInit {
 
   ngOnInit(): void {
     forkJoin({
+      beliefs: this.candidateService
+        .getBeliefPool()
+        .pipe(catchError(() => of([...COMMON_BELIEFS]))),
       elections: this.electionService
         .getAllElections()
         .pipe(catchError(() => of([] as ElectionDto[]))),
       parties: this.partyService.getAllParties().pipe(catchError(() => of([] as PartyDto[]))),
-    }).subscribe(({ elections, parties }) => {
+    }).subscribe(({ beliefs, elections, parties }) => {
+      this.beliefOptions.set(beliefs.length > 0 ? beliefs : [...COMMON_BELIEFS]);
       this.elections.set(elections);
       this.parties.set(parties);
     });

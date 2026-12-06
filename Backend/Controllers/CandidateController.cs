@@ -1,7 +1,7 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Backend.Core.DTOs;
+using Backend.Core.Extensions;
 using Backend.Core.Interfaces;
 using Backend.Core.Services;
 
@@ -22,8 +22,7 @@ public class CandidateController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateProfile([FromBody] CreateCandidateDto dto)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        if (!User.TryGetUserId(out var userId))
             return Unauthorized(new { message = "Invalid user token." });
 
         try
@@ -50,8 +49,7 @@ public class CandidateController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetMyProfile()
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        if (!User.TryGetUserId(out var userId))
             return Unauthorized(new { message = "Invalid user token." });
 
         var profile = await _candidateService.GetProfileByUserIdAsync(userId);
@@ -94,11 +92,18 @@ public class CandidateController : ControllerBase
         return Ok(candidates);
     }
 
+    [HttpGet("beliefs")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetBeliefPool()
+    {
+        var beliefs = await _candidateService.GetBeliefPoolAsync();
+        return Ok(beliefs);
+    }
+
     [HttpGet("isCandidate")]
     public async Task<IActionResult> IsCandidate()
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        if (!User.TryGetUserId(out var userId))
             return Unauthorized(new { message = "Invalid user token." });
 
         var isCandidate = await _candidateService.IsCandidateAsync(userId);
@@ -108,8 +113,7 @@ public class CandidateController : ControllerBase
     [HttpPut]
     public async Task<IActionResult> UpdateProfile([FromBody] CandidateDto dto)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        if (!User.TryGetUserId(out var userId))
             return Unauthorized(new { message = "Invalid user token." });
 
         try
@@ -126,8 +130,7 @@ public class CandidateController : ControllerBase
     [HttpDelete]
     public async Task<IActionResult> DeleteProfile()
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        if (!User.TryGetUserId(out var userId))
             return Unauthorized(new { message = "Invalid user token." });
 
         try

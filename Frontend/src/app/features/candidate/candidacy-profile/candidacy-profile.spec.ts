@@ -20,6 +20,7 @@ describe('CandidacyProfileComponent', () => {
     updateCandidateProfile: ReturnType<typeof vi.fn>;
     deleteCandidateProfile: ReturnType<typeof vi.fn>;
     getMyCandidateProfile: ReturnType<typeof vi.fn>;
+    getBeliefPool: ReturnType<typeof vi.fn>;
   };
   let mockPartyService: { getAllParties: ReturnType<typeof vi.fn> };
   let mockElectionService: { getAllElections: ReturnType<typeof vi.fn> };
@@ -65,6 +66,7 @@ describe('CandidacyProfileComponent', () => {
       updateCandidateProfile: vi.fn(),
       deleteCandidateProfile: vi.fn(),
       getMyCandidateProfile: vi.fn().mockReturnValue(of(null)),
+      getBeliefPool: vi.fn().mockReturnValue(of(['Climate Action', 'Education', 'Open Science'])),
     };
     mockPartyService = { getAllParties: vi.fn().mockReturnValue(of(sampleParties)) };
     mockElectionService = { getAllElections: vi.fn().mockReturnValue(of(sampleElections)) };
@@ -110,6 +112,25 @@ describe('CandidacyProfileComponent', () => {
 
     component.toggleParty('party-1');
     expect(component.profileForm.controls.partyIds.value).toEqual([]);
+  });
+
+  it('adds a custom belief to the shared pool and selects it without duplicating', () => {
+    expect(component.availableBeliefs()).toContain('Open Science');
+
+    component.customBelief = 'Rural Transit';
+    component.addCustomBelief();
+    expect(component.availableBeliefs()).toContain('Rural Transit');
+    expect(component.profileForm.controls.beliefs.value).toContain('Rural Transit');
+    expect(component.customBelief).toBe('');
+
+    // Re-adding with different case does not duplicate
+    component.customBelief = 'rural transit';
+    component.addCustomBelief();
+    expect(
+      component.profileForm.controls.beliefs.value.filter(
+        (b) => b.toLowerCase() === 'rural transit',
+      ),
+    ).toHaveLength(1);
   });
 
   it('adds and removes election/position registrations without duplicates', () => {

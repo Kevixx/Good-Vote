@@ -42,9 +42,9 @@
                 </small>
             </div>
 
-            <button type="submit" [disabled]="partyForm.invalid || isLoading()" [class.loading]="isLoading()"
+            <button type="submit" [disabled]="partyForm.invalid || isLoading()"
                 class="btn-primary btn-wide" [class.loading]="isLoading()">
-                {{ 'PARTY.CREATE_PARTY.SUBMIT_BUTTON' | translate }}
+                <span class="btn-label">{{ 'PARTY.CREATE_PARTY.SUBMIT_BUTTON' | translate }}</span>
             </button>
         </form>
 

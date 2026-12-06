@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Backend.Core.Services;
 using Backend.Core.DTOs;
+using Backend.Core.Extensions;
+using Backend.Core.Services;
 
 namespace Backend.Controllers;
 
@@ -31,12 +31,8 @@ public class ElectionController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateElection([FromBody] CreateElectionDto dto)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
-        {
+        if (!User.TryGetUserId(out var userId))
             return Unauthorized(new { message = "Invalid user token." });
-        }
 
         try
         {
@@ -54,11 +50,8 @@ public class ElectionController : ControllerBase
     public async Task<IActionResult> GetElection(Guid id)
     {
         var election = await _electionService.GetElectionByIdAsync(id);
-
         if (election == null)
-        {
             return NotFound(new { message = "Election not found." });
-        }
 
         return Ok(ElectionService.MapToDto(election));
     }

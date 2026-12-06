@@ -74,7 +74,7 @@ describe('LoginComponent', () => {
       password: 'secret123',
     });
     expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
-    expect(component.isLoading).toBe(false);
+    expect(component.isLoading()).toBe(false);
   });
 
   it('blocks registration when passwords do not match', async () => {
@@ -88,7 +88,7 @@ describe('LoginComponent', () => {
 
     expect(authService.register).not.toHaveBeenCalled();
     expect(component.error()).toBe('ACCESS.COMMON.PASSWORD_MISMATCH');
-    expect(component.isLoading).toBe(false);
+    expect(component.isLoading()).toBe(false);
   });
 
   it('registers a new account, clears sensitive fields, and returns to login mode', async () => {
@@ -111,7 +111,7 @@ describe('LoginComponent', () => {
     expect(component.repeatPassword).toBe('');
     expect(component.name).toBe('');
     expect(component.isLoginMode).toBe(true);
-    expect(component.isLoading).toBe(false);
+    expect(component.isLoading()).toBe(false);
   });
 
   it.each([
@@ -129,6 +129,6 @@ describe('LoginComponent', () => {
 
     expect(component.error()).toBe(expectedError);
     expect(component.message()).toBe('');
-    expect(component.isLoading).toBe(false);
+    expect(component.isLoading()).toBe(false);
   });
 });

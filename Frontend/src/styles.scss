@@ -16,7 +16,8 @@
   --text-disabled: #bbbbbb;
 
   /* Structural Lines */
-  --border-color: #dcdcdc; /* Thin, subtle divider lines */
+  --border-color: #444444;
+  --border-light: #cccccc;
   --border-dark: var(--black-color); /* For active tabs and borders */
 
   /* Form Elements */
@@ -24,9 +25,6 @@
   --icon-color: var(--text-tertiary);
   --focus-color: var(--black-color);
   --disabled-bg: #eaeaea;
-
-  --border-color: #444444;
-  --border-light: #cccccc;
 
   /* Theme Defaults */
   --primary-color: var(--black-color);
@@ -431,30 +429,91 @@ button {
   }
 }
 
-/* Button Spinner */
+/* Button Spinner & Shared Chips */
 button {
-  position: relative; /* REQUIRED: Add this to your existing .auth-button class if it isn't there! */
+  position: relative;
 }
 
-button.loading {
-  color: transparent !important; /* Hides the text */
-  pointer-events: none; /* Prevents double-clicking */
-  opacity: 0.85;
+button.loading,
+button.loading:disabled {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  transition: none;
+  pointer-events: none;
+  opacity: 0.9;
+
+  > * {
+    visibility: hidden;
+  }
 
   &::after {
     content: '';
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 1.2rem;
-    height: 1.2rem;
-    margin-left: -0.6rem;
-    margin-top: -0.6rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-left: -0.575rem;
+    margin-top: -0.575rem;
     border: 2px solid var(--border-light);
     border-top-color: var(--white-color);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
   }
+}
+
+button.btn-primary.loading:disabled {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.chip-btn {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.7rem;
+  border: var(--border-width) solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+
+  &.active {
+    background-color: var(--primary-color);
+    color: var(--white-color);
+    border-color: var(--primary-color);
+  }
+}
+
+.selected-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.selected-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.55rem;
+  border: var(--border-width) solid var(--border-dark);
+  background-color: var(--bg-optional);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+}
+
+.tag-remove {
+  border: none;
+  padding: 0;
+  background: transparent;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: var(--text-primary);
 }
 
 /* Full-Screen Global Spinner */

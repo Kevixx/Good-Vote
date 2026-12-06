@@ -116,6 +116,16 @@ public class CandidateControllerTests
     }
 
     [Fact]
+    public async Task GetBeliefPool_ReturnsOkWithCommonBeliefs()
+    {
+        IReadOnlyList<string> beliefs = ["Climate Action", "Education", "Open Science"];
+        _serviceMock.Setup(s => s.GetBeliefPoolAsync()).ReturnsAsync(beliefs);
+
+        var ok = Assert.IsType<OkObjectResult>(await _sut.GetBeliefPool());
+        Assert.Same(beliefs, ok.Value);
+    }
+
+    [Fact]
     public async Task IsCandidate_UpdateProfile_AndDeleteProfile_HandleAllStatusCodes()
     {
         var userId = Guid.NewGuid();

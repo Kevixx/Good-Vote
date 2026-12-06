@@ -67,7 +67,7 @@
         <div class="belief-filter-row">
             <span class="belief-label">{{ 'CANDIDATE.FILTERS.BELIEFS_LABEL' | translate }}</span>
             <div class="belief-chips">
-                @for (belief of beliefOptions; track belief) {
+                @for (belief of beliefOptions(); track belief) {
                 <button type="button" class="belief-chip" [class.active]="selectedBeliefs().includes(belief)"
                     (click)="toggleBelief(belief)">
                     {{ belief }}

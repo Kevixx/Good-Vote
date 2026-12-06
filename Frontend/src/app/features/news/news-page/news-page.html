@@ -158,7 +158,7 @@
 
             <button type="submit" class="btn-primary" [disabled]="composerForm.invalid || isSubmitting()"
                 [class.loading]="isSubmitting()">
-                {{ 'NEWS.COMPOSER.SUBMIT' | translate }}
+                <span class="btn-label">{{ 'NEWS.COMPOSER.SUBMIT' | translate }}</span>
             </button>
         </form>
 
