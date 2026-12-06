@@ -1,5 +1,10 @@
 .container {
   flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
 
   & .keywords-cell {
     overflow: visible;
@@ -8,6 +13,115 @@
       justify-content: flex-end;
     }
   }
+}
+
+.directory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+  }
+
+  .clear-btn {
+    padding: 0.45rem 0.9rem;
+  }
+}
+
+.filter-panel {
+  border: var(--border-width) solid var(--border-color);
+  border-top: 4px solid var(--border-dark);
+  background-color: var(--bg-optional);
+  padding: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.filter-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.search-field {
+  grid-column: 1 / -1;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  label {
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+  }
+
+  input,
+  select {
+    background: var(--bg-color);
+    border: var(--border-width) solid var(--border-color);
+    color: var(--text-primary);
+    padding: 0.55rem 0.7rem;
+    font-family: 'Lora', serif;
+    font-size: 0.9rem;
+  }
+}
+
+.search-row {
+  display: flex;
+  gap: 0.75rem;
+
+  input {
+    flex: 1;
+  }
+
+  .search-btn {
+    padding: 0.5rem 1rem;
+  }
+}
+
+.belief-filter-row {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: var(--border-width) solid var(--border-color);
+}
+
+.belief-label {
+  display: block;
+  font-family: 'Space Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 0.55rem;
+}
+
+.belief-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.belief-chip {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.7rem;
+  border: var(--border-width) solid var(--border-color);
+  background-color: var(--bg-color);
+  color: var(--text-secondary);
+
+  &.active {
+    background-color: var(--primary-color);
+    color: var(--white-color);
+    border-color: var(--primary-color);
+  }
+}
+
+.candidate-row {
+  cursor: pointer;
 }
 
 .agenda-cell {
@@ -23,22 +137,30 @@
 }
 
 .table {
-  /* Ensure this is still set! */
   table-layout: fixed;
 
-  th:nth-child(1), /* First Name */
+  th:nth-child(1),
   th:nth-child(2) {
-    /* Last Name */
-    width: 15%; /* Keeps names compact */
+    width: 15%;
   }
 
   th:nth-child(3) {
-    /* Political Agenda */
-    width: 45%; /* Gives the lion's share of the space to the text */
+    width: 45%;
   }
 
   th:nth-child(4) {
-    /* Keywords */
-    width: 25%; /* Leaves enough room for 2-3 badges */
+    width: 25%;
+  }
+}
+
+@media (max-width: 900px) {
+  .filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .filter-controls {
+    grid-template-columns: 1fr;
   }
 }

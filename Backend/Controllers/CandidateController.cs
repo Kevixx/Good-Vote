@@ -1,8 +1,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Backend.Core.DTOs;
 using Backend.Core.Interfaces;
-using Backend.Core.Models; // Make sure to include this for CandidateProfile
+using Backend.Core.Services;
 
 namespace Backend.Controllers;
 
@@ -28,10 +29,7 @@ public class CandidateController : ControllerBase
         try
         {
             var profile = await _candidateService.CreateProfileAsync(userId, dto);
-
-            // FIX: Map to DTO before returning
-            var responseDto = MapToDto(profile);
-            return CreatedAtAction(nameof(GetProfile), new { id = profile.Id }, responseDto);
+            return CreatedAtAction(nameof(GetProfile), new { id = profile.Id }, CandidateService.MapToDto(profile));
         }
         catch (InvalidOperationException ex)
         {
@@ -40,12 +38,13 @@ public class CandidateController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetProfile(Guid id)
     {
         var profile = await _candidateService.GetProfileByIdAsync(id);
         if (profile == null) return NotFound(new { message = "Profile not found." });
 
-        return Ok(MapToDto(profile));
+        return Ok(CandidateService.MapToDto(profile));
     }
 
     [HttpGet]
@@ -59,15 +58,39 @@ public class CandidateController : ControllerBase
         if (profile == null)
             return NoContent();
 
-        return Ok(MapToDto(profile));
+        return Ok(CandidateService.MapToDto(profile));
     }
 
     [HttpGet("all")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetAllCandidates()
+    public async Task<IActionResult> GetAllCandidates(
+        [FromQuery] string? q = null,
+        [FromQuery] string[]? beliefs = null,
+        [FromQuery] Guid? electionId = null,
+        [FromQuery] string? scope = null,
+        [FromQuery] string? position = null,
+        [FromQuery] Guid? partyId = null)
     {
-        // Your service already maps this to DTOs, so this is perfect as is!
-        var candidates = await _candidateService.GetAllCandidatesAsync();
+        var hasFilters = !string.IsNullOrWhiteSpace(q)
+            || (beliefs is { Length: > 0 })
+            || electionId.HasValue
+            || !string.IsNullOrWhiteSpace(scope)
+            || !string.IsNullOrWhiteSpace(position)
+            || partyId.HasValue;
+
+        var filter = hasFilters
+            ? new CandidateFilterDto
+            {
+                Query = q,
+                Beliefs = beliefs?.ToList(),
+                ElectionId = electionId,
+                Scope = scope,
+                Position = position,
+                PartyId = partyId
+            }
+            : null;
+
+        var candidates = await _candidateService.GetAllCandidatesAsync(filter);
         return Ok(candidates);
     }
 
@@ -92,8 +115,7 @@ public class CandidateController : ControllerBase
         try
         {
             var updatedProfile = await _candidateService.UpdateProfileAsync(userId, dto);
-
-            return Ok(MapToDto(updatedProfile));
+            return Ok(CandidateService.MapToDto(updatedProfile));
         }
         catch (KeyNotFoundException)
         {
@@ -117,25 +139,5 @@ public class CandidateController : ControllerBase
         {
             return NotFound(new { message = "Profile not found." });
         }
-    }
-
-    // ==========================================
-    // HELPER METHOD
-    // ==========================================
-    private static CandidateDto MapToDto(CandidateProfile profile)
-    {
-        return new CandidateDto
-        {
-            Id = profile.Id,
-            FirstName = profile.FirstName,
-            LastName = profile.LastName,
-            Bio = profile.Bio,
-            LinkedInUrl = profile.LinkedInUrl,
-            Agenda = profile.Agenda,
-            KeyWords = profile.KeyWords,
-
-            // Safely map parties if they exist, otherwise return empty list
-            PartyIds = profile.Parties?.Select(p => p.Id).ToList() ?? new List<Guid>()
-        };
     }
 }

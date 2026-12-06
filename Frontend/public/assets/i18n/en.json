@@ -59,6 +59,7 @@
   },
   "NAVBAR": {
     "DASHBOARD": "Dashboard",
+    "NEWS": "News",
     "TOGGLE_NAV": "Toggle navigation",
     "CANDIDACY": "Candidacy",
     "CREATE_PARTY": "Party",
@@ -88,10 +89,39 @@
       "AGENDA_PLACEHOLDER": "Outline your key policies and objectives...",
       "KEYWORDS_LABEL": "Key Words",
       "KEYWORDS_PLACEHOLDER": "e.g., healthcare, education, climate change",
+      "BELIEFS_LABEL": "Beliefs & Priority Topics",
       "PARTY_LABEL": "Affiliated Parties",
       "PARTY_PLACEHOLDER": "Select one or more parties you are affiliated with...",
+      "ELECTIONS_LABEL": "Elections & Contested Positions",
+      "SELECT_ELECTION": "Choose an election...",
+      "SELECT_POSITION": "Choose a position...",
+      "ADD_ELECTION": "Add",
       "DIRECTORY_TITLE": "Candidates",
-    "NO_CANDIDATES": "No candidates have established profiles yet.",
+      "NO_CANDIDATES": "No candidates have established profiles yet.",
+      "FILTERS": {
+        "SEARCH_LABEL": "Search",
+        "SEARCH_PLACEHOLDER": "Search by name, agenda, party, or topic...",
+        "SEARCH_BUTTON": "Search",
+        "SCOPE_LABEL": "Election Level",
+        "ALL_SCOPES": "All Levels",
+        "ELECTION_LABEL": "Election",
+        "ALL_ELECTIONS": "All Elections",
+        "POSITION_LABEL": "Position",
+        "ALL_POSITIONS": "All Positions",
+        "PARTY_LABEL": "Party",
+        "ALL_PARTIES": "All Parties",
+        "BELIEFS_LABEL": "Filter by Your Beliefs",
+        "CLEAR": "Clear Filters",
+        "NO_MATCHES": "No candidates match your current filters."
+      },
+      "DETAIL": {
+        "BACK": "Back to Candidates",
+        "PROFILE_TAG": "Candidate Profile",
+        "LINKEDIN": "LinkedIn Profile",
+        "RUNNING_FOR": "Running For",
+        "NOT_FOUND": "Candidate Not Found",
+        "NOT_FOUND_DESC": "We could not find this candidate profile."
+      },
       "MESSAGES": {
         "GENERIC_ERROR": "An error occurred while creating your profile. Please try again.",
         "REQUIRED_ERROR": "This field is required.",
@@ -120,12 +150,29 @@
     }
   },  
   "ELECTION": {
+    "SCOPES": {
+      "MUNICIPAL": "City / Municipal",
+      "REGIONAL": "Regional / State",
+      "NATIONAL": "National / Country",
+      "SUPRANATIONAL": "EU / Supranational",
+      "CUSTOM": "Custom / Local"
+    },
     "CREATE_ELECTION": {
     "TITLE": "Schedule Election",
     "SUBTITLE": "Set up an upcoming election or voting period.",
     "FORM": {
     "TITLE_LABEL": "Event Title",
     "TITLE_PLACEHOLDER": "e.g., 2026 Presidential Election",
+    "SCOPE_LABEL": "Election Level",
+    "COUNTRY_LABEL": "Country",
+    "COUNTRY_PLACEHOLDER": "e.g., Denmark or EU",
+    "REGION_LABEL": "Region / State",
+    "REGION_PLACEHOLDER": "Optional",
+    "CITY_LABEL": "City / Municipality",
+    "CITY_PLACEHOLDER": "Optional",
+    "POSITIONS_LABEL": "Contested Positions",
+    "CUSTOM_POSITION_PLACEHOLDER": "Add custom position (e.g., Senator, District Chair)...",
+    "ADD_POSITION": "Add",
     "DESCRIPTION_LABEL": "Description & Rules",
     "DESCRIPTION_PLACEHOLDER": "Outline what this election is about...",
     "START_DATE_LABEL": "Start Time",
@@ -145,7 +192,8 @@
   "COMMON": {
     "BRAND": "GoodVote",
     "LOGOUT": "Logout",
-    "CLOSE": "Close"
+    "CLOSE": "Close",
+    "DELETE": "Delete"
   },
   "INTRO": {
     "NAV": {
@@ -155,63 +203,134 @@
       "DASHBOARD": "Dashboard"
     },
     "HERO": {
-      "KICKER": "Civic Transparency & Accountability",
-      "TITLE": "Leveling the Political Playing Field.",
-      "LEAD": "GoodVote is a neutral, accessible public platform that bypasses high-budget campaign financing—giving every candidate an equal space to present concrete policies and giving citizens the clarity to hold representatives accountable.",
+      "KICKER": "Clear Politics · Informed Voters",
+      "TITLE": "Democracy Breaks When Voters Are Left in the Dark.",
+      "LEAD": "GoodVote gives every candidate the same simple space to share their real plans—without paid ads or media noise—so you can compare them fairly and see who keeps their promises.",
       "CTA_PRIMARY": "Get Started",
       "CTA_DASHBOARD": "Go to Dashboard",
-      "CTA_SECONDARY": "Read the Mission"
+      "CTA_SECONDARY": "See Why It Matters"
     },
     "PROBLEM": {
       "KICKER": "01 / The Problem",
-      "TITLE": "Why Informed Voting Is Broken",
-      "SUBTITLE": "Citizens face structural barriers that obscure true political agendas and skew democratic representation.",
+      "TITLE": "Why Voting Feels So Hard",
+      "SUBTITLE": "A healthy democracy depends on informed voters. Today, three things get in the way.",
       "ITEMS": {
-        "FRAGMENTED_TITLE": "Polarized Media & Simplified Marketing",
-        "FRAGMENTED_DESC": "Campaigns highlight party slogans over concrete plans, while media channels amplify polarized soundbites instead of neutral, in-depth policy analysis—leaving voters with a fragmented view of their potential representatives.",
-        "FINANCE_TITLE": "Outsized Role of Campaign Finance",
-        "FINANCE_DESC": "The steep cost of political advertising favors wealthy candidates and major financial backers. Valid candidates without deep funding are suppressed, while elected officials risk being compromised by donor interests.",
-        "ACCOUNTABILITY_TITLE": "No Clear Record After Election Day",
-        "ACCOUNTABILITY_DESC": "Once candidates take office, campaign promises scatter across speeches and ads. Citizens lack a neutral, verifiable record to hold politicians accountable to their original commitments."
+        "FRAGMENTED_TITLE": "Noise Over Real Plans",
+        "FRAGMENTED_DESC": "Campaigns lean on slogans and party labels, while news feeds reward outrage over facts. Voters rarely get a clear picture of what candidates actually plan to do.",
+        "FINANCE_TITLE": "Money Speaks Louder Than Ideas",
+        "FINANCE_DESC": "Expensive ads give wealthy candidates and big donors an unfair edge. Good candidates without big budgets get drowned out—and winners can end up owing their backers.",
+        "ACCOUNTABILITY_TITLE": "Promises Fade After Election Day",
+        "ACCOUNTABILITY_DESC": "Once someone wins office, it is hard to remember what they promised—or check if they delivered. Without a clear record, voters cannot hold leaders accountable."
       }
     },
     "SOLUTION": {
       "KICKER": "02 / The Solution",
-      "TITLE": "A Neutral Medium for Equal Voices & Public Accountability",
-      "SUBTITLE": "GoodVote replaces advertising noise with a standardized civic platform built around two core objectives.",
+      "TITLE": "One Simple Place to Compare and Track",
+      "SUBTITLE": "GoodVote levels the playing field and keeps voters informed in two straightforward ways.",
       "PILLARS": {
-        "EQUITABLE_TAG": "Objective 01",
-        "EQUITABLE_TITLE": "Equitable Presentation",
-        "EQUITABLE_DESC": "A standardized space where every candidate presents their biography, concrete policy agenda, and core topic keywords on equal footing—removing the unfair advantage of high-budget advertising.",
-        "EQUITABLE_POINT_1": "Equal, structured candidate profiles independent of campaign spending",
-        "EQUITABLE_POINT_2": "Clear policy agendas and topic tags for side-by-side comparison",
-        "EQUITABLE_POINT_3": "Transparent party affiliations and structured election visibility",
-        "TRACKING_TAG": "Objective 02",
-        "TRACKING_TITLE": "Agenda Tracking",
-        "TRACKING_DESC": "A public, verifiable ledger designed to measure politicians' stated goals against their actual actions and fulfilled promises in office—turning campaign pledges into lasting accountability.",
-        "TRACKING_POINT_1": "Permanent baseline of every candidate's stated goals and priorities",
-        "TRACKING_POINT_2": "Public visibility comparing original promises against real-world delivery",
-        "TRACKING_POINT_3": "Empowers citizens to evaluate representatives on track record, not rhetoric"
+        "EQUITABLE_TAG": "01 · Level the Playing Field",
+        "EQUITABLE_TITLE": "Equal Space for Every Candidate",
+        "EQUITABLE_DESC": "Every candidate gets the exact same clean layout to share who they are and what they stand for—no paid boosts, no ad budgets.",
+        "EQUITABLE_POINT_1": "Same format for everyone, rich or independent",
+        "EQUITABLE_POINT_2": "Plain-language plans and topic tags you can scan fast",
+        "EQUITABLE_POINT_3": "Open party links and upcoming elections in one view",
+        "TRACKING_TAG": "02 · Keep Voters Informed",
+        "TRACKING_TITLE": "Track Promises Against Actions",
+        "TRACKING_DESC": "A clear public record of what politicians promised before the vote—and what they actually did after taking office.",
+        "TRACKING_POINT_1": "Every candidate's stated goals saved in one public place",
+        "TRACKING_POINT_2": "Easy to compare campaign promises with real results",
+        "TRACKING_POINT_3": "Vote based on real track records, not loud ads"
       }
     },
     "HOW": {
-      "KICKER": "03 / How GoodVote Works",
-      "TITLE": "Built for Voters and Candidates Alike",
-      "STEP_1_TITLE": "Compare Agendas Fairly",
-      "STEP_1_DESC": "Browse standardized candidate profiles without algorithmic outrage or paid promotion.",
-      "STEP_2_TITLE": "Publish Your Candidacy",
-      "STEP_2_DESC": "Create a verified profile to share your background, policy agenda, and key focus areas.",
-      "STEP_3_TITLE": "Organize Transparently",
-      "STEP_3_DESC": "Found or join political parties and track upcoming elections in one open workspace."
+      "KICKER": "03 / How It Works",
+      "TITLE": "Simple for Voters and Candidates",
+      "STEP_1_TITLE": "Read & Compare",
+      "STEP_1_DESC": "Browse candidates side by side without ads, algorithms, or hype.",
+      "STEP_2_TITLE": "Share Your Plan",
+      "STEP_2_DESC": "Running for office? Create your profile and state your goals clearly.",
+      "STEP_3_TITLE": "Stay Informed",
+      "STEP_3_DESC": "Follow parties, upcoming elections, and whether leaders keep their word."
     },
     "CTA": {
-      "TITLE": "Democracy works best when ideas—not budgets—decide.",
-      "SUBTITLE": "Explore candidate agendas or establish your verified candidacy profile today.",
+      "TITLE": "Informed voters make democracy work.",
+      "SUBTITLE": "Compare real plans—not ad budgets—or publish your own candidate profile today.",
       "BUTTON_JOIN": "Join GoodVote",
       "BUTTON_DASHBOARD": "Open Dashboard"
     },
     "FOOTER": {
-      "TAGLINE": "Neutral presentation. Verifiable accountability."
+      "TAGLINE": "Equal space. Informed voters. Real accountability."
+    }
+  },
+  "NEWS": {
+    "KICKER": "Civic Feed & Accountability Ledger",
+    "TITLE": "Political News & Actions",
+    "SUBTITLE": "Track election announcements and concrete political actions by location. Only verified political actions—especially those tied to election promises—affect candidate and party scores.",
+    "PUBLISH_BUTTON": "Log Announcement / Action",
+    "PROMISE_BONUS": "Promise Match",
+    "INFO_ZERO_PTS": "Info · 0 pts",
+    "PROMISE_REF": "Election Promise",
+    "SOURCE": "Source",
+    "EMPTY": "No news or political actions match this location yet.",
+    "LOCATION": {
+      "ACTIVE_LABEL": "Location",
+      "ALL": "All Locations",
+      "CLEAR": "Reset Location",
+      "COUNTRY_PLACEHOLDER": "Country (e.g., Denmark)",
+      "REGION_PLACEHOLDER": "Region / State",
+      "CITY_PLACEHOLDER": "City (e.g., Copenhagen)",
+      "APPLY": "Apply"
+    },
+    "TYPES": {
+      "ELECTIONANNOUNCEMENT": "Election Announcement",
+      "POLITICALACTION": "Political Action",
+      "PROMISEUPDATE": "Promise Update"
+    },
+    "OUTCOMES": {
+      "POSITIVE": "Positive / Delivered",
+      "NEUTRAL": "Neutral / Informational",
+      "NEGATIVE": "Negative / Broken Promise"
+    },
+    "TABS": {
+      "ALL": "All",
+      "PROMISE_ONLY": "Promise-relevant only"
+    },
+    "COMPOSER": {
+      "TITLE": "Publish Announcement or Political Action",
+      "POINTS_PREVIEW": "Score Impact",
+      "TYPE_LABEL": "Entry Type",
+      "OUTCOME_LABEL": "Outcome",
+      "SCOPE_LABEL": "Location Level",
+      "TITLE_LABEL": "Headline",
+      "TITLE_PLACEHOLDER": "e.g., Voted to expand clean public transit funding",
+      "SUMMARY_LABEL": "Summary & Facts",
+      "SUMMARY_PLACEHOLDER": "Explain what happened in clear, factual terms...",
+      "CANDIDATE_LABEL": "Candidate (receives action points)",
+      "ELECTION_LABEL": "Related Election",
+      "SOURCE_LABEL": "Official Source / Evidence URL",
+      "NONE": "None",
+      "PROMISE_RELEVANT_LABEL": "Directly relevant to an election promise (2× score weight)",
+      "PROMISE_REF_LABEL": "Referenced Election Promise",
+      "PROMISE_REF_PLACEHOLDER": "e.g., Cut public transport fares by 20%",
+      "SUBMIT": "Publish Entry"
+    },
+    "SCOREBOARD": {
+      "CANDIDATES_TITLE": "Candidate Scores",
+      "PARTIES_TITLE": "Party Scores",
+      "PARTIES_NOTE": "Calculated strictly from member candidates' scores—never from party ads or general news.",
+      "MEMBERS": "members",
+      "TOTAL": "Total",
+      "EMPTY": "No scores recorded yet."
+    },
+    "RULES": {
+      "TITLE": "How Accountability Points Work",
+      "ANNOUNCEMENT": "Election announcements & general info award 0 points.",
+      "ACTION": "Concrete political actions linked to a candidate award ±5 points.",
+      "PROMISE": "Actions tied to an election promise carry 2× weight (±10 to ±12 pts).",
+      "PARTY": "Party scores are derived solely from their member candidates' scores."
+    },
+    "MESSAGES": {
+      "PUBLISH_ERROR": "Could not publish entry. Please check your inputs and try again."
     }
   }
 }

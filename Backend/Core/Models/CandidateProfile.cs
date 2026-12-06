@@ -11,6 +11,9 @@ public class CandidateProfile
     public string? LinkedInUrl { get; set; }
     public string Agenda { get; set; } = string.Empty;
     public List<string>? KeyWords { get; set; } = new List<string>();
+    public List<string>? Beliefs { get; set; } = new List<string>();
+
     // EF Core strictly requires the Entity type for Many-to-Many
     public List<PoliticalParty> Parties { get; set; } = [];
+    public List<CandidateElection> ElectionRegistrations { get; set; } = [];
 }

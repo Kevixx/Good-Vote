@@ -23,7 +23,15 @@ public class PartyRepository : IPartyRepository
     public async Task<PoliticalParty?> GetByIdAsync(Guid id)
     {
         return await _context.PoliticalParties
-            .AsNoTracking() // Use AsNoTracking for read-only queries to improve performance
+            .AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == id);
+    }
+
+    public async Task<IEnumerable<PoliticalParty>> GetAllAsync()
+    {
+        return await _context.PoliticalParties
+            .AsNoTracking()
+            .OrderBy(p => p.Name)
+            .ToListAsync();
     }
 }

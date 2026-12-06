@@ -23,7 +23,28 @@ public class ElectionRepository : IElectionRepository
     public async Task<Election?> GetByIdAsync(Guid id)
     {
         return await _context.Elections
-            .AsNoTracking() // Use AsNoTracking for read-only queries to improve performance
+            .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == id);
+    }
+
+    public async Task<IEnumerable<Election>> GetAllAsync(string? scope = null, string? country = null)
+    {
+        var query = _context.Elections.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(scope))
+        {
+            var normalizedScope = scope.Trim().ToLower();
+            query = query.Where(e => e.Scope.ToLower() == normalizedScope);
+        }
+
+        if (!string.IsNullOrWhiteSpace(country))
+        {
+            var normalizedCountry = country.Trim().ToLower();
+            query = query.Where(e => e.Country != null && e.Country.ToLower() == normalizedCountry);
+        }
+
+        return await query
+            .OrderBy(e => e.StartDate)
+            .ToListAsync();
     }
 }

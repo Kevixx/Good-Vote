@@ -1,3 +1,5 @@
+using Backend.Core.DTOs;
+
 public class CandidateDto
 {
     public Guid Id { get; set; }
@@ -7,5 +9,8 @@ public class CandidateDto
     public string? LinkedInUrl { get; set; }
     public string Agenda { get; set; } = string.Empty;
     public List<string>? KeyWords { get; set; }
+    public List<string>? Beliefs { get; set; }
     public List<Guid> PartyIds { get; set; } = [];
+    public List<string> PartyNames { get; set; } = [];
+    public List<CandidateElectionDto> Elections { get; set; } = [];
 }

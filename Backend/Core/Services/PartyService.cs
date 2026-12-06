@@ -7,7 +7,7 @@ namespace Backend.Core.Services;
 public class PartyService : IPartyService
 {
     private readonly ICandidateRepository _candidateRepo;
-    private readonly IPartyRepository _partyRepo; // We will make this next
+    private readonly IPartyRepository _partyRepo;
 
     public PartyService(ICandidateRepository candidateRepo, IPartyRepository partyRepo)
     {
@@ -17,9 +17,7 @@ public class PartyService : IPartyService
 
     public async Task<PoliticalParty> CreatePartyAsync(Guid userId, CreatePartyDto dto)
     {
-        // ENFORCE THE RULE: Get the user's Candidate Profile (their "Political ID")
         var candidateProfile = await _candidateRepo.GetByUserIdAsync(userId);
-
         if (candidateProfile == null)
         {
             throw new UnauthorizedAccessException("You must have a registered Candidate Profile to create a party.");
@@ -30,13 +28,12 @@ public class PartyService : IPartyService
             Id = Guid.NewGuid(),
             Name = dto.Name,
             Description = dto.Description,
-            FounderCandidateId = candidateProfile.Id, // Set the founder to this candidate
+            FounderCandidateId = candidateProfile.Id,
             CreatedAt = DateTime.UtcNow
         };
 
         var savedParty = await _partyRepo.AddAsync(newParty);
 
-        // Automatically join the founder to their new party
         candidateProfile.Parties.Add(savedParty);
         await _candidateRepo.UpdateAsync(candidateProfile);
 
@@ -46,5 +43,18 @@ public class PartyService : IPartyService
     public async Task<PoliticalParty?> GetPartyByIdAsync(Guid id)
     {
         return await _partyRepo.GetByIdAsync(id);
+    }
+
+    public async Task<IEnumerable<PartyDto>> GetAllPartiesAsync()
+    {
+        var parties = await _partyRepo.GetAllAsync();
+        return parties.Select(p => new PartyDto
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Description = p.Description,
+            FounderCandidateId = p.FounderCandidateId,
+            CreatedAt = p.CreatedAt
+        });
     }
 }

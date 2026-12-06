@@ -19,51 +19,56 @@ public class ElectionControllerTests
     }
 
     [Fact]
-    public async Task CreateElection_WithValidDto_ReturnsCreatedAtAction()
+    public async Task GetAllElections_ReturnsOkWithElectionList()
     {
-        // Arrange
+        var elections = new List<ElectionDto>
+        {
+            new() { Id = Guid.NewGuid(), Title = "Parliament Vote", Scope = ElectionScopes.National }
+        };
+        _serviceMock.Setup(s => s.GetAllElectionsAsync(ElectionScopes.National, "Denmark")).ReturnsAsync(elections);
+
+        var result = await _sut.GetAllElections(ElectionScopes.National, "Denmark");
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Same(elections, ok.Value);
+    }
+
+    [Fact]
+    public async Task CreateElection_WithValidDto_ReturnsCreatedAtActionWithElectionDto()
+    {
         var userId = Guid.NewGuid();
         var dto = new CreateElectionDto
         {
             Title = "General Election",
             Description = "National vote",
+            Scope = ElectionScopes.National,
+            Positions = ["Parliament"],
             StartDate = DateTime.UtcNow.AddDays(10),
             EndDate = DateTime.UtcNow.AddDays(12)
         };
-        var createdElection = new Election { Id = Guid.NewGuid(), Title = dto.Title };
+        var createdElection = new Election { Id = Guid.NewGuid(), Title = dto.Title, Scope = dto.Scope, Positions = dto.Positions };
 
         ControllerTestHelper.AttachUser(_sut, userId);
         _serviceMock.Setup(s => s.CreateElectionAsync(userId, dto)).ReturnsAsync(createdElection);
 
-        // Act
         var result = await _sut.CreateElection(dto);
 
-        // Assert
         var created = Assert.IsType<CreatedAtActionResult>(result);
         Assert.Equal(nameof(ElectionController.GetElection), created.ActionName);
-        Assert.Same(createdElection, created.Value);
+        var responseDto = Assert.IsType<ElectionDto>(created.Value);
+        Assert.Equal(createdElection.Id, responseDto.Id);
     }
 
     [Fact]
-    public async Task CreateElection_WhenDatesInvalid_ReturnsBadRequest()
+    public async Task CreateElection_HandlesArgumentExceptionAndUnauthorized()
     {
-        // Arrange
         var userId = Guid.NewGuid();
         ControllerTestHelper.AttachUser(_sut, userId);
-        _serviceMock
-            .Setup(s => s.CreateElectionAsync(userId, It.IsAny<CreateElectionDto>()))
-            .ThrowsAsync(new ArgumentException("End date must be after start date."));
+        _serviceMock.Setup(s => s.CreateElectionAsync(userId, It.IsAny<CreateElectionDto>()))
+            .ThrowsAsync(new ArgumentException("Invalid dates"));
 
-        // Act
-        var result = await _sut.CreateElection(new CreateElectionDto());
+        Assert.IsType<BadRequestObjectResult>(await _sut.CreateElection(new CreateElectionDto()));
 
-        // Assert
-        Assert.IsType<BadRequestObjectResult>(result);
-    }
-
-    [Fact]
-    public async Task CreateElection_WithInvalidToken_ReturnsUnauthorized()
-    {
         ControllerTestHelper.AttachUser(_sut, null);
         Assert.IsType<UnauthorizedObjectResult>(await _sut.CreateElection(new CreateElectionDto()));
     }
@@ -71,15 +76,14 @@ public class ElectionControllerTests
     [Fact]
     public async Task GetElection_WhenFound_ReturnsOk_AndWhenMissing_ReturnsNotFound()
     {
-        // Arrange
-        var election = new Election { Id = Guid.NewGuid(), Title = "Local Election" };
+        var election = new Election { Id = Guid.NewGuid(), Title = "Local Election", Scope = ElectionScopes.Municipal };
         var missingId = Guid.NewGuid();
         _serviceMock.Setup(s => s.GetElectionByIdAsync(election.Id)).ReturnsAsync(election);
         _serviceMock.Setup(s => s.GetElectionByIdAsync(missingId)).ReturnsAsync((Election?)null);
 
-        // Act & Assert
         var ok = Assert.IsType<OkObjectResult>(await _sut.GetElection(election.Id));
-        Assert.Same(election, ok.Value);
+        var dto = Assert.IsType<ElectionDto>(ok.Value);
+        Assert.Equal(election.Id, dto.Id);
         Assert.IsType<NotFoundObjectResult>(await _sut.GetElection(missingId));
     }
 }

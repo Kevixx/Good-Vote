@@ -1,0 +1,305 @@
+<div class="news-container">
+    <header class="page-header">
+        <div>
+            <p class="kicker">{{ 'NEWS.KICKER' | translate }}</p>
+            <h1>{{ 'NEWS.TITLE' | translate }}</h1>
+            <p class="page-subtitle">{{ 'NEWS.SUBTITLE' | translate }}</p>
+        </div>
+
+        <button type="button" class="btn-primary" (click)="toggleComposer()">
+            {{ (showComposer() ? 'COMMON.CLOSE' : 'NEWS.PUBLISH_BUTTON') | translate }}
+        </button>
+    </header>
+
+    <!-- Changeable Location Filter Bar -->
+    <section class="location-bar" aria-label="Location filter">
+        <div class="location-header">
+            <span class="kicker">
+                {{ 'NEWS.LOCATION.ACTIVE_LABEL' | translate }}:
+                <strong>{{ activeLocationSummary() || ('NEWS.LOCATION.ALL' | translate) }}</strong>
+            </span>
+            @if (hasLocationFilter()) {
+            <button type="button" class="btn-secondary small-btn" (click)="clearLocation()">
+                {{ 'NEWS.LOCATION.CLEAR' | translate }}
+            </button>
+            }
+        </div>
+
+        <div class="location-inputs">
+            <select [ngModel]="locationScope()" (ngModelChange)="locationScope.set($event); applyLocation()">
+                <option value="">{{ 'CANDIDATE.FILTERS.ALL_SCOPES' | translate }}</option>
+                @for (scope of scopes; track scope) {
+                <option [value]="scope">{{ ('ELECTION.SCOPES.' + scope.toUpperCase()) | translate }}</option>
+                }
+            </select>
+
+            <input type="text" [ngModel]="locationCountry()" (ngModelChange)="locationCountry.set($event)"
+                (keydown.enter)="applyLocation()" placeholder="{{ 'NEWS.LOCATION.COUNTRY_PLACEHOLDER' | translate }}" />
+
+            <input type="text" [ngModel]="locationRegion()" (ngModelChange)="locationRegion.set($event)"
+                (keydown.enter)="applyLocation()" placeholder="{{ 'NEWS.LOCATION.REGION_PLACEHOLDER' | translate }}" />
+
+            <input type="text" [ngModel]="locationCity()" (ngModelChange)="locationCity.set($event)"
+                (keydown.enter)="applyLocation()" placeholder="{{ 'NEWS.LOCATION.CITY_PLACEHOLDER' | translate }}" />
+
+            <button type="button" class="btn-primary small-btn" (click)="applyLocation()">
+                {{ 'NEWS.LOCATION.APPLY' | translate }}
+            </button>
+        </div>
+    </section>
+
+    <!-- Publish Election Announcement / Political Action Form -->
+    @if (showComposer()) {
+    <section class="composer-card">
+        <div class="composer-header">
+            <h2>{{ 'NEWS.COMPOSER.TITLE' | translate }}</h2>
+            <span class="points-preview" [class.positive]="previewPoints() > 0" [class.negative]="previewPoints() < 0">
+                {{ 'NEWS.COMPOSER.POINTS_PREVIEW' | translate }}:
+                {{ previewPoints() > 0 ? '+' + previewPoints() : previewPoints() }} pts
+            </span>
+        </div>
+
+        <form [formGroup]="composerForm" (ngSubmit)="onPublish()">
+            <div class="composer-grid">
+                <div class="form-group">
+                    <label>{{ 'NEWS.COMPOSER.TYPE_LABEL' | translate }}</label>
+                    <select formControlName="type">
+                        @for (type of newsTypes; track type) {
+                        <option [value]="type">{{ ('NEWS.TYPES.' + type.toUpperCase()) | translate }}</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>{{ 'NEWS.COMPOSER.OUTCOME_LABEL' | translate }}</label>
+                    <select formControlName="outcome">
+                        @for (outcome of outcomes; track outcome) {
+                        <option [value]="outcome">{{ ('NEWS.OUTCOMES.' + outcome.toUpperCase()) | translate }}</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>{{ 'NEWS.COMPOSER.SCOPE_LABEL' | translate }}</label>
+                    <select formControlName="scope">
+                        @for (scope of scopes; track scope) {
+                        <option [value]="scope">{{ ('ELECTION.SCOPES.' + scope.toUpperCase()) | translate }}</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>{{ 'NEWS.COMPOSER.TITLE_LABEL' | translate }}</label>
+                <input type="text" formControlName="title"
+                    placeholder="{{ 'NEWS.COMPOSER.TITLE_PLACEHOLDER' | translate }}" required />
+            </div>
+
+            <div class="form-group">
+                <label>{{ 'NEWS.COMPOSER.SUMMARY_LABEL' | translate }}</label>
+                <textarea formControlName="summary" rows="3"
+                    placeholder="{{ 'NEWS.COMPOSER.SUMMARY_PLACEHOLDER' | translate }}" required></textarea>
+            </div>
+
+            <div class="composer-grid">
+                <div class="form-group">
+                    <label>{{ 'NEWS.COMPOSER.CANDIDATE_LABEL' | translate }}</label>
+                    <select formControlName="candidateProfileId">
+                        <option value="">{{ 'NEWS.COMPOSER.NONE' | translate }}</option>
+                        @for (cand of candidates(); track cand.id) {
+                        <option [value]="cand.id">{{ cand.firstName }} {{ cand.lastName }}</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>{{ 'NEWS.COMPOSER.ELECTION_LABEL' | translate }}</label>
+                    <select formControlName="electionId">
+                        <option value="">{{ 'NEWS.COMPOSER.NONE' | translate }}</option>
+                        @for (el of elections(); track el.id) {
+                        <option [value]="el.id">{{ el.title }}</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>{{ 'NEWS.COMPOSER.SOURCE_LABEL' | translate }}</label>
+                    <input type="url" formControlName="sourceUrl" placeholder="https://..." />
+                </div>
+            </div>
+
+            <div class="composer-grid">
+                <div class="form-group">
+                    <label>{{ 'ELECTION.CREATE_ELECTION.FORM.COUNTRY_LABEL' | translate }}</label>
+                    <input type="text" formControlName="country" />
+                </div>
+                <div class="form-group">
+                    <label>{{ 'ELECTION.CREATE_ELECTION.FORM.REGION_LABEL' | translate }}</label>
+                    <input type="text" formControlName="region" />
+                </div>
+                <div class="form-group">
+                    <label>{{ 'ELECTION.CREATE_ELECTION.FORM.CITY_LABEL' | translate }}</label>
+                    <input type="text" formControlName="city" />
+                </div>
+            </div>
+
+            <label class="checkbox-row">
+                <input type="checkbox" formControlName="isRelevantToPromise" />
+                <span>{{ 'NEWS.COMPOSER.PROMISE_RELEVANT_LABEL' | translate }}</span>
+            </label>
+
+            @if (composerForm.controls.isRelevantToPromise.value || composerForm.controls.type.value === 'PromiseUpdate') {
+            <div class="form-group">
+                <label>{{ 'NEWS.COMPOSER.PROMISE_REF_LABEL' | translate }}</label>
+                <input type="text" formControlName="promiseReference"
+                    placeholder="{{ 'NEWS.COMPOSER.PROMISE_REF_PLACEHOLDER' | translate }}" />
+            </div>
+            }
+
+            <button type="submit" class="btn-primary" [disabled]="composerForm.invalid || isSubmitting()"
+                [class.loading]="isSubmitting()">
+                {{ 'NEWS.COMPOSER.SUBMIT' | translate }}
+            </button>
+        </form>
+
+        @if (errorMessage()) {
+        <p class="message error">{{ errorMessage() }}</p>
+        }
+    </section>
+    }
+
+    <!-- Category Tabs -->
+    <div class="tabs-bar">
+        <div class="tab-buttons">
+            <button type="button" class="tab-btn" [class.active]="selectedType() === ''" (click)="selectType('')">
+                {{ 'NEWS.TABS.ALL' | translate }}
+            </button>
+            @for (type of newsTypes; track type) {
+            <button type="button" class="tab-btn" [class.active]="selectedType() === type" (click)="selectType(type)">
+                {{ ('NEWS.TYPES.' + type.toUpperCase()) | translate }}
+            </button>
+            }
+        </div>
+
+        <label class="checkbox-row compact">
+            <input type="checkbox" [checked]="promiseRelevantOnly()" (change)="togglePromiseRelevantOnly()" />
+            <span>{{ 'NEWS.TABS.PROMISE_ONLY' | translate }}</span>
+        </label>
+    </div>
+
+    @if (isLoading()) {
+    <div class="global-loader-overlay">
+        <div class="global-spinner" aria-hidden="true"></div>
+    </div>
+    } @else {
+    <div class="content-layout">
+        <!-- Main News & Actions Feed -->
+        <section class="feed-column">
+            @for (item of newsItems(); track item.id) {
+            <article class="news-card">
+                <div class="news-meta-top">
+                    <span class="type-pill">{{ ('NEWS.TYPES.' + item.type.toUpperCase()) | translate }}</span>
+                    <span class="location-pill">{{ formatLocation(item) }}</span>
+
+                    @if (item.awardedPoints !== 0) {
+                    <span class="score-pill" [class.positive]="item.awardedPoints > 0"
+                        [class.negative]="item.awardedPoints < 0">
+                        {{ item.awardedPoints > 0 ? '+' + item.awardedPoints : item.awardedPoints }} pts
+                        @if (item.promiseMultiplier > 1) {
+                        · {{ item.promiseMultiplier }}× {{ 'NEWS.PROMISE_BONUS' | translate }}
+                        }
+                    </span>
+                    } @else {
+                    <span class="score-pill neutral">{{ 'NEWS.INFO_ZERO_PTS' | translate }}</span>
+                    }
+                </div>
+
+                <h3>{{ item.title }}</h3>
+                <p class="summary">{{ item.summary }}</p>
+
+                @if (item.promiseReference) {
+                <p class="promise-callout">
+                    <strong>{{ 'NEWS.PROMISE_REF' | translate }}:</strong> {{ item.promiseReference }}
+                </p>
+                }
+
+                <footer class="news-footer">
+                    <div class="linked-meta">
+                        @if (item.candidateProfileId && item.candidateName) {
+                        <a [routerLink]="['/candidates', item.candidateProfileId]" class="meta-link">
+                            {{ item.candidateName }}
+                        </a>
+                        }
+                        @if (item.electionTitle) {
+                        <span class="meta-text">{{ item.electionTitle }}</span>
+                        }
+                        @if (item.sourceUrl) {
+                        <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer" class="meta-link">
+                            {{ 'NEWS.SOURCE' | translate }}
+                        </a>
+                        }
+                    </div>
+                    <time class="meta-date">{{ item.publishedAt | date: 'mediumDate' }}</time>
+                </footer>
+            </article>
+            } @empty {
+            <div class="empty-card">
+                <p>{{ 'NEWS.EMPTY' | translate }}</p>
+            </div>
+            }
+        </section>
+
+        <!-- Accountability Scoreboard Sidebar -->
+        <aside class="scoreboard-column">
+            <section class="score-card">
+                <p class="kicker">{{ 'NEWS.SCOREBOARD.CANDIDATES_TITLE' | translate }}</p>
+                @for (cand of scoreboard().candidates; track cand.candidateId) {
+                <div class="score-row">
+                    <a [routerLink]="['/candidates', cand.candidateId]" class="score-name">
+                        {{ cand.candidateName }}
+                    </a>
+                    <span class="score-value" [class.positive]="cand.totalPoints > 0"
+                        [class.negative]="cand.totalPoints < 0">
+                        {{ cand.totalPoints > 0 ? '+' + cand.totalPoints : cand.totalPoints }} pts
+                    </span>
+                </div>
+                } @empty {
+                <p class="muted">{{ 'NEWS.SCOREBOARD.EMPTY' | translate }}</p>
+                }
+            </section>
+
+            <section class="score-card">
+                <p class="kicker">{{ 'NEWS.SCOREBOARD.PARTIES_TITLE' | translate }}</p>
+                <p class="score-note">{{ 'NEWS.SCOREBOARD.PARTIES_NOTE' | translate }}</p>
+                @for (party of scoreboard().parties; track party.partyId) {
+                <div class="score-row">
+                    <div>
+                        <span class="score-name">{{ party.partyName }}</span>
+                        <small class="score-sub">
+                            {{ party.memberCount }} {{ 'NEWS.SCOREBOARD.MEMBERS' | translate }} ·
+                            {{ 'NEWS.SCOREBOARD.TOTAL' | translate }} {{ party.totalPoints }}
+                        </small>
+                    </div>
+                    <span class="score-value" [class.positive]="party.averagePointsPerMember > 0"
+                        [class.negative]="party.averagePointsPerMember < 0">
+                        {{ party.averagePointsPerMember }} avg
+                    </span>
+                </div>
+                } @empty {
+                <p class="muted">{{ 'NEWS.SCOREBOARD.EMPTY' | translate }}</p>
+                }
+            </section>
+
+            <section class="score-card rules-card">
+                <p class="kicker">{{ 'NEWS.RULES.TITLE' | translate }}</p>
+                <ul>
+                    <li>{{ 'NEWS.RULES.ANNOUNCEMENT' | translate }}</li>
+                    <li>{{ 'NEWS.RULES.ACTION' | translate }}</li>
+                    <li>{{ 'NEWS.RULES.PROMISE' | translate }}</li>
+                    <li>{{ 'NEWS.RULES.PARTY' | translate }}</li>
+                </ul>
+            </section>
+        </aside>
+    </div>
+    }
+</div>

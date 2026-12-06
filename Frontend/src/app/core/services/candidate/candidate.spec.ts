@@ -34,16 +34,17 @@ describe('CandidateService', () => {
       linkedInUrl: '',
       agenda: 'This is a test agenda.',
       keyWords: [],
+      beliefs: ['Climate Action'],
       partyIds: [],
+      elections: [],
     };
     const mockResponse = { id: '123', message: 'Profile created' };
-    const expectedUrl = `${environment.apiUrl}/candidate`;
 
     service.createCandidateProfile(mockDto).subscribe((res) => {
       expect(res).toEqual(mockResponse);
     });
 
-    const req = httpMock.expectOne(expectedUrl);
+    const req = httpMock.expectOne(`${environment.apiUrl}/candidate`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(mockDto);
     req.flush(mockResponse);
@@ -58,15 +59,15 @@ describe('CandidateService', () => {
       linkedInUrl: 'https://linkedin.com/in/johndoe',
       agenda: 'Updated agenda content here.',
       keyWords: ['Climate'],
+      beliefs: ['Climate Action'],
       partyIds: ['party-1'],
     };
-    const expectedUrl = `${environment.apiUrl}/candidate`;
 
     service.updateCandidateProfile(mockDto).subscribe((res) => {
       expect(res).toEqual(mockDto);
     });
 
-    const req = httpMock.expectOne(expectedUrl);
+    const req = httpMock.expectOne(`${environment.apiUrl}/candidate`);
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual(mockDto);
     req.flush(mockDto);
@@ -74,67 +75,67 @@ describe('CandidateService', () => {
 
   it('should send a DELETE request to remove a profile', () => {
     const mockResponse = { message: 'Profile deleted successfully.' };
-    const expectedUrl = `${environment.apiUrl}/candidate`;
 
     service.deleteCandidateProfile().subscribe((res) => {
       expect(res).toEqual(mockResponse);
     });
 
-    const req = httpMock.expectOne(expectedUrl);
+    const req = httpMock.expectOne(`${environment.apiUrl}/candidate`);
     expect(req.request.method).toBe('DELETE');
     req.flush(mockResponse);
   });
 
-  it('should send a GET request to get profile', () => {
+  it('should send GET requests for my profile, by id, and candidacy status', () => {
     const mockResponse: CandidateDto = {
+      id: '123',
       firstName: 'John',
       lastName: 'Doe',
       agenda: 'Test agenda',
       partyIds: [],
-      id: '123',
     };
-    const expectedUrl = `${environment.apiUrl}/candidate`;
 
-    service.getMyCandidateProfile().subscribe((profile) => {
-      expect(profile).toEqual(mockResponse);
-    });
+    service.getMyCandidateProfile().subscribe((profile) => expect(profile).toEqual(mockResponse));
+    httpMock.expectOne(`${environment.apiUrl}/candidate`).flush(mockResponse);
 
-    const req = httpMock.expectOne(expectedUrl);
-    expect(req.request.method).toBe('GET');
-    req.flush(mockResponse);
+    service.getCandidateById('123').subscribe((profile) => expect(profile).toEqual(mockResponse));
+    httpMock.expectOne(`${environment.apiUrl}/candidate/123`).flush(mockResponse);
+
+    service.checkCandidacy().subscribe((isCandidate) => expect(isCandidate).toBe(true));
+    httpMock.expectOne(`${environment.apiUrl}/candidate/isCandidate`).flush({ isCandidate: true });
   });
 
-  it('should send a GET request to check candidacy', () => {
-    const mockResponse = { isCandidate: true };
-    const expectedUrl = `${environment.apiUrl}/candidate/isCandidate`;
-
-    service.checkCandidacy().subscribe((isCandidate) => {
-      expect(isCandidate).toBe(true);
-    });
-
-    const req = httpMock.expectOne(expectedUrl);
-    expect(req.request.method).toBe('GET');
-    req.flush(mockResponse);
-  });
-
-  it('should send a GET request to fetch all candidates', () => {
+  it('should fetch all candidates with or without multi-facet filter query params', () => {
     const mockCandidates: CandidateDto[] = [
-      {
-        id: 'cand-1',
-        firstName: 'Ada',
-        lastName: 'Lovelace',
-        agenda: 'Science and education reform',
-        partyIds: [],
-      },
+      { id: 'cand-1', firstName: 'Ada', lastName: 'Lovelace', agenda: 'Science reform', partyIds: [] },
     ];
-    const expectedUrl = `${environment.apiUrl}/candidate/all`;
 
-    service.getAllCandidates().subscribe((candidates) => {
-      expect(candidates).toEqual(mockCandidates);
-    });
+    service.getAllCandidates().subscribe((res) => expect(res).toEqual(mockCandidates));
+    const unfilteredReq = httpMock.expectOne(`${environment.apiUrl}/candidate/all`);
+    expect(unfilteredReq.request.params.keys()).toHaveLength(0);
+    unfilteredReq.flush(mockCandidates);
 
-    const req = httpMock.expectOne(expectedUrl);
-    expect(req.request.method).toBe('GET');
-    req.flush(mockCandidates);
+    service
+      .getAllCandidates({
+        q: 'Ada',
+        beliefs: ['Education', 'Climate Action'],
+        electionId: 'el-1',
+        scope: 'National',
+        position: 'Parliament',
+        partyId: 'party-1',
+      })
+      .subscribe((res) => expect(res).toEqual(mockCandidates));
+
+    const filteredReq = httpMock.expectOne(
+      (r) =>
+        r.url === `${environment.apiUrl}/candidate/all` &&
+        r.params.get('q') === 'Ada' &&
+        r.params.getAll('beliefs')?.join(',') === 'Education,Climate Action' &&
+        r.params.get('electionId') === 'el-1' &&
+        r.params.get('scope') === 'National' &&
+        r.params.get('position') === 'Parliament' &&
+        r.params.get('partyId') === 'party-1',
+    );
+    expect(filteredReq.request.method).toBe('GET');
+    filteredReq.flush(mockCandidates);
   });
 });

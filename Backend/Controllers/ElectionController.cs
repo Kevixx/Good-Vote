@@ -18,6 +18,16 @@ public class ElectionController : ControllerBase
         _electionService = service;
     }
 
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetAllElections(
+        [FromQuery] string? scope = null,
+        [FromQuery] string? country = null)
+    {
+        var elections = await _electionService.GetAllElectionsAsync(scope, country);
+        return Ok(elections);
+    }
+
     [HttpPost]
     public async Task<IActionResult> CreateElection([FromBody] CreateElectionDto dto)
     {
@@ -31,16 +41,16 @@ public class ElectionController : ControllerBase
         try
         {
             var election = await _electionService.CreateElectionAsync(userId, dto);
-            return CreatedAtAction(nameof(GetElection), new { id = election.Id }, election);
+            return CreatedAtAction(nameof(GetElection), new { id = election.Id }, ElectionService.MapToDto(election));
         }
         catch (ArgumentException ex)
         {
-            // Returns a 400 Bad Request if the dates are wrong
             return BadRequest(new { message = ex.Message });
         }
     }
 
     [HttpGet("{id}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetElection(Guid id)
     {
         var election = await _electionService.GetElectionByIdAsync(id);
@@ -50,6 +60,6 @@ public class ElectionController : ControllerBase
             return NotFound(new { message = "Election not found." });
         }
 
-        return Ok(election);
+        return Ok(ElectionService.MapToDto(election));
     }
 }

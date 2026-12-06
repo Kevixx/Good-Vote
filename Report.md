@@ -47,21 +47,27 @@
     - [10.2 Frontend Testing & V8 Coverage (Vitest + Playwright)](#102-frontend-testing--v8-coverage-vitest--playwright)
     - [10.3 Backend Testing & Coverlet Coverage (xUnit + Moq + SQLite)](#103-backend-testing--coverlet-coverage-xunit--moq--sqlite)
     - [10.4 Unified Local Runner & CI Coverage Artifacts](#104-unified-local-runner--ci-coverage-artifacts)
+11. [User Stories, Election Governance & Product Roadmap](#11-user-stories-election-governance--product-roadmap)
+    - [11.1 Election Authority Governance Model](#111-election-authority-governance-model)
+    - [11.2 Flexible Multi-Level Election & Position Format](#112-flexible-multi-level-election--position-format)
+    - [11.3 Multi-Facet Voter Discovery & Belief Filtering](#113-multi-facet-voter-discovery--belief-filtering)
+    - [11.4 Agenda & Promise Tracking Ledger](#114-agenda--promise-tracking-ledger)
+    - [11.5 Future Vision: Identity Verification & Safe Digital Voting](#115-future-vision-identity-verification--safe-digital-voting)
 
 ---
 
 ## 1. Introduction
 
-In the modern political landscape, citizens face significant obstacles in identifying and evaluating the true agendas of political candidates. Voting-related campaigns are largely driven by simplified marketing that highlights party affiliations rather than concrete plans. Additionally, the public relies on media channels that frequently focus on polarized highlights rather than neutral, in-depth policy presentations, leaving voters with a fragmented view of their potential representatives.
+A democracy breaks down when voters are uninformed. Meaningful democratic choice depends on citizens being able to clearly see who candidates are, what concrete policies they stand for, and whether elected representatives follow through on their commitments. Yet in the modern political landscape, citizens face major obstacles in identifying and tracking the true agendas of political candidates. Voting campaigns are largely driven by simplified marketing that highlights party slogans rather than concrete plans, while media channels frequently amplify polarized highlights instead of neutral, in-depth policy presentations—leaving voters with a fragmented view of their potential representatives.
 
-This lack of transparency is worsened by the enormous role of campaign finance. The high cost of political advertising creates an uneven playing field that heavily favors wealthy candidates or those backed by major investors. This dynamic not only suppresses valid candidates who lack funding but also risks compromising elected officials who may be influenced by their financial backers. Consequently, voters struggle to compare candidates fairly based on their stated policies and professional backgrounds.
+This information deficit is worsened by the outsized role of campaign finance. The high cost of political advertising creates an uneven playing field that heavily favors wealthy candidates or those backed by major investors. This dynamic not only suppresses valid candidates who lack funding but also risks compromising elected officials who may be influenced by their financial backers. Consequently, voters struggle both to compare candidates fairly before election day and to hold politicians accountable to their original promises once they take office.
 
-To resolve these issues, there is a critical need for a neutral, accessible medium that bypasses traditional campaign financing. This report documents the architecture, security model, deployment pipeline, and automated testing strategy of **GoodVote**, a centralized political accountability platform designed to level the political playing field.
+To address both the informed-voter gap and the financial imbalance of modern campaigning, there is a critical need for a neutral, accessible medium that bypasses traditional campaign financing. This report documents the architecture, security model, deployment pipeline, and automated testing strategy of **GoodVote**, a centralized political accountability platform designed to keep voters informed and level the political playing field.
 
-The core objectives of the platform, as implemented in the system, are twofold:
+The core objectives of the platform are:
 
-- **Equitable Candidate Presentation:** Provide a standardized space where all candidates can create a verified candidacy profile, present their biography, policy agenda, and core topic keywords equally, and link professional networks such as LinkedIn without the unfair advantage of high-budget advertising.
-- **Democratic Organization & Election Structuring:** Enable registered candidates to found and join political parties through transparent many-to-many affiliations, while providing structured scheduling and visibility for upcoming elections.
+- **Equitable Candidate Presentation:** Provide a standardized, neutral space where all candidates can create a verified candidacy profile, present their biography, policy agenda, and core topic keywords equally, and link professional networks such as LinkedIn without the unfair advantage of high-budget advertising.
+- **Agenda Tracking & Accountability:** Establish a clear, public baseline of candidates' stated goals and commitments—and enable transparent party affiliations and structured election visibility—so citizens can compare promises against real actions and make informed voting decisions.
 
 ### 1.1 Context and Background
 
@@ -260,6 +266,7 @@ Before rendering, `app.config.ts` preloads English translations (`./assets/i18n/
 
 ### 7.1 Unauthenticated Routes (Access Flow – No Navbar)
 
+- **Public Intro & Mission Page** (`/` and `/intro` – `IntroComponent`, lazy-loaded): Plain-language overview explaining why democracy breaks down when voters are uninformed, how GoodVote levels the playing field and tracks accountability, and direct calls to action to `/login` (or `/dashboard` when already signed in), with theme toggling.
 - **Login & Registration Portal** (`/login` – `LoginComponent`, lazy-loaded): Unified sign-in (`signInWithPassword`) and sign-up (`signUp` with email, password, and full name) screen with localized Supabase error mapping and theme toggle.
 - **Forgot Password Page** (`/forgot-password` – `ForgotPasswordComponent`): Triggers password reset emails (`resetPasswordForEmail`) redirecting to `/update-password`.
 - **Update Password Page** (`/update-password` – `UpdatePasswordComponent`): Parses Supabase recovery URL fragments, surfaces expired-link errors, updates the user's password (`updateUser`), signs out, and redirects to `/login`.
@@ -268,7 +275,8 @@ Before rendering, `app.config.ts` preloads English translations (`./assets/i18n/
 
 All workspace child routes are protected at the parent level by `authGuard` (`canActivate: [authGuard]`). Unauthenticated requests redirect to `/login`; unknown routes (`**`) redirect to `/dashboard`.
 
-- **Main Dashboard & Candidate Directory** (`/dashboard` – `DashboardComponent` & `CandidateListComponent`): Checks candidacy status (`GET /api/candidate/isCandidate`) and renders all public candidate profiles (`GET /api/candidate/all`) with bio, agenda, LinkedIn link, and topic keyword badges (`BadgesComponent`, `TooltipComponent`).
+- **Main Dashboard & Candidate Directory** (`/dashboard` – `DashboardComponent` & `CandidateListComponent`): Checks candidacy status (`GET /api/candidate/isCandidate`) and renders all public candidate profiles (`GET /api/candidate/all`) with composable multi-facet filtering (search, election level, election, position, party, and beliefs/priority chips), navigating cleanly to `/candidates/:id` (`CandidateDetailComponent`).
+- **Political News & Accountability Ledger** (`/news` – `NewsPageComponent`): Displays election announcements, political actions, and promise updates filtered by a changeable location bar (`Scope`, `Country`, `Region`, `City`, persisted in `localStorage`), alongside a live Candidate & Party Accountability Scoreboard and transparent point-impact composer.
 - **Candidacy Profile Management** (`/create-profile` – `CandidacyProfileComponent`): Dual-purpose reactive form querying `GET /api/candidate` on load:
   - Returns `204 No Content` → initializes an empty form (`firstName`, `lastName`, `bio`, `linkedInUrl`, `agenda`, `keyWords`, `partyIds`) and submits via `POST /api/candidate`.
   - Returns an existing profile → patches values (`candidacyExists = true`), detects dirty changes (`noChangesMade()`), and enables in-place updates (`PUT /api/candidate`) or deletion (`DELETE /api/candidate`).
@@ -304,7 +312,7 @@ GoodVote/
 │       └── app/
 │           ├── core/                  # auth/, guards/, services/ (candidate, party, election, theme)
 │           ├── shared/                # Reusable components/ & TypeScript dtos/
-│           ├── features/              # access/, dashboard/, candidate/, party/, election/
+│           ├── features/              # intro/, access/, dashboard/, candidate/, party/, election/
 │           ├── auth-interceptor.ts    # Functional Bearer JWT interceptor
 │           ├── app.routes.ts          # Lazy-loaded routes & guard bindings
 │           └── app.config.ts          # HttpClient, Router, & preloaded i18n config
@@ -410,7 +418,7 @@ The Angular 22 test suite runs via `@angular/build:unit-test` backed by **Vitest
   - *Functional Guards & Interceptor (`auth-guard.spec.ts`, `candidate-guard.spec.ts`, `auth-interceptor.spec.ts`):* Invoked inside `TestBed.runInInjectionContext(...)` to verify Bearer header injection, allow/redirect `UrlTree` outcomes, and network error fallbacks.
   - *Standalone Components (`features/**`, `shared/components/**`):* Tested with `TestBed`, `vi.fn()` service mocks, and `provideTranslateService()` across initial load (`204 No Content` vs. existing data), reactive form validation, create/update/delete flows, error mapping, and DOM events.
 - **Reporters & Enforced Thresholds (`Frontend/angular.json`):** Generates `text`, `text-summary`, `html`, `lcov`, `cobertura`, and `json-summary` reports under `Frontend/coverage/goodvote-frontend/` (excluding `test-setup.ts`, `main.ts`, and `environments/**`), with CI-enforced minimum thresholds (`80%` statements, `75%` branches, `80%` lines).
-- **Verified Baseline:** **24/24 test files (125/125 tests passing)** — **92.82% statements**, **86.88% branches**, **73.79% functions**, and **96.85% lines**.
+- **Verified Baseline:** **25/25 test files (130/130 tests passing)** — **93.01% statements**, **87.44% branches**, **71.79% functions**, and **97.09% lines**.
 
 ### 10.3 Backend Testing & Coverlet Coverage (xUnit + Moq + SQLite)
 
@@ -425,7 +433,8 @@ The backend test suite lives in the sibling project `Backend.Tests/Backend.Tests
 3. **Repository Integration Tests (`Backend.Tests/Repositories/`):**
    - `CandidateRepositoryTests`, `PartyRepositoryTests`, and `ElectionRepositoryTests` run against an isolated in-memory relational SQLite database (`SqliteTestDatabase` with `EnsureCreated()`).
    - Verify real EF Core schema behavior: unique `CandidateProfiles.UserId` index enforcement (`DbUpdateException`), many-to-many `AttachRange` linking without duplicating `PoliticalParties`, tracked updates, cascade deletes, and `.AsNoTracking()` verification via `ChangeTracker.Entries()`.
-- **Coverage Collection (`Backend.Tests/coverlet.runsettings`):** Collects `cobertura`, `lcov`, and `json` coverage via `coverlet.collector`, excluding generated `Migrations/` and bootstrap `Program.cs`, and converts Cobertura XML into browsable HTML and text/Markdown summaries via `ReportGenerator`.
+- **Coverage Collection (`Backend.Tests/coverlet.runsettings`):** Collects `cobertura`, `lcov`, and `json` coverage via `coverlet.collector`, excluding generated `Migrations/`, `Program.cs`, and .NET 10 OpenAPI source-generated files, and converts Cobertura XML into browsable HTML and text/Markdown summaries via `ReportGenerator`.
+- **Verified Baseline:** **46/46 tests passing** — **100.0% line coverage (322/322)** and **95.0% branch coverage (76/80)**.
 
 ### 10.4 Unified Local Runner & CI Coverage Artifacts
 
@@ -438,3 +447,52 @@ Developers can run either tier or the complete suite locally with a single comma
 ```
 
 In GitHub Actions (`.github/workflows/deploy.yml`), both `frontend-coverage-report` and `backend-coverage-report` are automatically archived as downloadable workflow artifacts on every run.
+
+---
+
+## 11. User Stories, Election Governance & Product Roadmap
+
+Full Epics, personas, and acceptance criteria are tracked in [`USER_STORIES.md`](USER_STORIES.md). The roadmap evolves GoodVote from an equal-presentation candidate directory into a full civic accountability and election platform across four phases.
+
+### 11.1 Election Authority Governance Model
+
+Allowing arbitrary users to publish official elections introduces spam and duplicate records. Election creation therefore follows a staged authority model:
+
+- **Phase 2 (Role-Gated + Proposal Queue):** Official elections are published only by verified **`Admin`** or **`ElectionAuthority`** accounts enforced via ASP.NET Core authorization policies (`[Authorize(Policy = "ElectionAuthority")]`). Regular citizens and candidates can submit election proposals (`PendingReview`) for moderator approval.
+- **Mid-Term (Jurisdiction-Scoped Authorities):** Accredited municipal offices, civic commissions, and neutral observer bodies receive authority scoped strictly to their geographic level (e.g., city vs. national).
+- **Future (Official Election Commissions):** State, municipal, and EU election commissions publish signed election configurations integrated with verified voting.
+
+### 11.2 Flexible Multi-Level Election & Position Format
+
+To support every democratic race—from small municipal councils to national parliaments and the European Parliament—the election schema is designed to be hierarchical and extensible:
+
+- **Election Scope (`ElectionScope`):** `Municipal` (City), `Regional`, `National`, `Supranational` (e.g., European Parliament), and `Custom` (e.g., local referendums or institutional votes).
+- **Location & Adjustable Metadata:** `CountryCode` (ISO-3166), `RegionName`, `CityName`, and flexible position definitions (`President`, `Prime Minister`, `Member of Parliament`, `MEP`, `Mayor`, `City Councilor`, or custom roles).
+- **Candidate Enrollment (`CandidateElection`):** Links a `CandidateProfile` to a specific `Election` and contested `Position` (with party affiliation or independent status), enabling accurate ballot-level candidate browsing.
+
+### 11.3 Multi-Facet Voter Discovery & Belief Filtering
+
+To minimize voter cognitive load while maximizing relevance, candidate discovery expands beyond a flat list into composable, URL-shareable filtering (`GET /api/candidate/all`):
+
+- **Filter by Beliefs & Policy Topics:** Multi-select filtering across structured values and policy tags (e.g., Healthcare, Education, Climate, Economy, Digital Rights) so voters quickly surface aligned candidates.
+- **Filter by Election & Scope:** Narrow candidates to a specific upcoming election or jurisdiction level (City, Regional, National, EU).
+- **Filter by Position & Party:** Compare only contenders running for the same office (e.g., Parliament vs. President vs. Prime Minister) or affiliated with a specific party, alongside free-text search and side-by-side comparison.
+
+### 11.4 Political News, Accountability Point System & Promise Tracking
+
+GoodVote connects civic news directly to measurable accountability through `/news` (`NewsController`, `NewsService`, `NewsRepository`, and `NewsPageComponent`):
+
+- **Changeable Location Feed:** Voters filter announcements and political actions by `Scope` (`Municipal`, `Regional`, `National`, `Supranational`, `Custom`), `Country`, `Region`, and `City`, persisted locally in `localStorage` and changeable at any time.
+- **Deterministic Action-Only Point System (`AccountabilityScoring`):**
+  - *Election Announcements & General News* award **`0` points**, preventing media volume or ad-driven PR from inflating scores.
+  - *Concrete Political Actions* linked to a candidate award **`±5` points** (`Positive` / `Negative`; `0` for `Neutral`).
+  - *Promise-Relevant Weighting (`2×`):* Political actions tied directly to a candidate's stated election promises award **`±10` points**, and dedicated `PromiseUpdate` entries award **`±12` points** (`±6 × 2`).
+- **Member-Derived Party Scores:** Political parties never accumulate arbitrary or advertising points. Each party's score (`GET /api/news/scores`) is calculated **strictly from its member candidates' scores**, reporting both `TotalPoints` and `AveragePointsPerMember` (preventing large parties from dominating purely by headcount).
+- **Next Evolution (Itemized Promise Ledger):** Future milestones add immutable `CandidatePromise` records, append-only evidence audit logs, and community dispute flagging reviewed by verified moderators.
+
+### 11.5 Future Vision: Identity Verification & Safe Digital Voting
+
+In the long-term phase, GoodVote aims to support secure, verifiable elections directly on the platform:
+
+- **Identity Verification (eID / Passport):** Integration with trusted government eID systems (e.g., eIDAS, MitID) or NFC passport verification to issue `Verified Identity` badges to candidates and confirm one-person-one-vote eligibility without storing raw identity documents in application tables.
+- **Safe, Secret, & Auditable Voting:** Architectural separation between voter-eligibility verification and anonymous ballot casting, targeting end-to-end verifiable (E2E-V) elections overseen by accredited election commissions.

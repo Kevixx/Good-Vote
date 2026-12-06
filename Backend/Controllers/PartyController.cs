@@ -18,6 +18,14 @@ public class PartyController : ControllerBase
         _partyService = partyService;
     }
 
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetAllParties()
+    {
+        var parties = await _partyService.GetAllPartiesAsync();
+        return Ok(parties);
+    }
+
     [HttpPost]
     public async Task<IActionResult> CreateParty([FromBody] CreatePartyDto dto)
     {
@@ -31,23 +39,36 @@ public class PartyController : ControllerBase
         try
         {
             var party = await _partyService.CreatePartyAsync(userId, dto);
-            return CreatedAtAction(nameof(CreateParty), new { id = party.Id }, party);
+            return CreatedAtAction(nameof(GetParty), new { id = party.Id }, new PartyDto
+            {
+                Id = party.Id,
+                Name = party.Name,
+                Description = party.Description,
+                FounderCandidateId = party.FounderCandidateId,
+                CreatedAt = party.CreatedAt
+            });
         }
         catch (UnauthorizedAccessException ex)
         {
-            // If they don't have a Candidate Profile, return 403 Forbidden
             return StatusCode(403, new { message = ex.Message });
         }
     }
 
     [HttpGet("{id}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetParty(Guid id)
     {
-        // Assuming you have this method in your service!
         var party = await _partyService.GetPartyByIdAsync(id);
 
         if (party == null) return NotFound(new { message = "Party not found." });
 
-        return Ok(party);
+        return Ok(new PartyDto
+        {
+            Id = party.Id,
+            Name = party.Name,
+            Description = party.Description,
+            FounderCandidateId = party.FounderCandidateId,
+            CreatedAt = party.CreatedAt
+        });
     }
 }

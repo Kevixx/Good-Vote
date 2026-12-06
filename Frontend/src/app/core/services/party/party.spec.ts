@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { PartyService } from './party.service';
 import { environment } from '../../../../environments/environment';
+import { PartyDto } from '../../../shared/dtos/party-dto';
 
 describe('PartyService', () => {
   let service: PartyService;
@@ -17,34 +18,25 @@ describe('PartyService', () => {
   });
 
   afterEach(() => {
-    // Verifies that no requests are outstanding
     httpMock.verify();
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
-  });
-
-  it('should send a POST request to create a party', () => {
-    // Arrange
+  it('should create a party via POST and fetch all parties via GET', () => {
     const mockDto = {
       name: 'Forward Party',
       description: 'This is a valid twenty character description.',
     };
-    const mockResponse = { id: '123-abc', message: 'Party successfully created' };
-    const expectedUrl = `${environment.apiUrl}/party`;
+    const mockResponse: PartyDto = { id: '123-abc', ...mockDto };
 
-    // Act
-    service.createParty(mockDto).subscribe((res) => {
-      expect(res).toEqual(mockResponse);
-    });
+    service.createParty(mockDto).subscribe((res) => expect(res).toEqual(mockResponse));
+    const postReq = httpMock.expectOne(`${environment.apiUrl}/party`);
+    expect(postReq.request.method).toBe('POST');
+    expect(postReq.request.body).toEqual(mockDto);
+    postReq.flush(mockResponse);
 
-    // Assert
-    const req = httpMock.expectOne(expectedUrl);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(mockDto);
-
-    // Resolve
-    req.flush(mockResponse);
+    service.getAllParties().subscribe((res) => expect(res).toEqual([mockResponse]));
+    const getReq = httpMock.expectOne(`${environment.apiUrl}/party`);
+    expect(getReq.request.method).toBe('GET');
+    getReq.flush([mockResponse]);
   });
 });

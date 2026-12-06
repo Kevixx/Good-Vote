@@ -7,27 +7,29 @@ import { vi } from 'vitest';
 import { DashboardComponent } from './dashboard';
 import { AuthService } from '../../core/auth/auth.service';
 import { CandidateService } from '../../core/services/candidate/candidate.service';
+import { ElectionService } from '../../core/services/election/election.service';
+import { PartyService } from '../../core/services/party/party.service';
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
   let fixture: ComponentFixture<DashboardComponent>;
-  let mockAuthService: {
-    logout: ReturnType<typeof vi.fn>;
-  };
+  let mockAuthService: { logout: ReturnType<typeof vi.fn> };
   let mockCandidateService: {
     checkCandidacy: ReturnType<typeof vi.fn>;
     getAllCandidates: ReturnType<typeof vi.fn>;
   };
+  let mockElectionService: { getAllElections: ReturnType<typeof vi.fn> };
+  let mockPartyService: { getAllParties: ReturnType<typeof vi.fn> };
   let router: Router;
 
   beforeEach(async () => {
-    mockAuthService = {
-      logout: vi.fn().mockResolvedValue(undefined),
-    };
+    mockAuthService = { logout: vi.fn().mockResolvedValue(undefined) };
     mockCandidateService = {
       checkCandidacy: vi.fn().mockReturnValue(of(true)),
       getAllCandidates: vi.fn().mockReturnValue(of([])),
     };
+    mockElectionService = { getAllElections: vi.fn().mockReturnValue(of([])) };
+    mockPartyService = { getAllParties: vi.fn().mockReturnValue(of([])) };
 
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
@@ -36,6 +38,8 @@ describe('DashboardComponent', () => {
         provideTranslateService(),
         { provide: AuthService, useValue: mockAuthService },
         { provide: CandidateService, useValue: mockCandidateService },
+        { provide: ElectionService, useValue: mockElectionService },
+        { provide: PartyService, useValue: mockPartyService },
       ],
     }).compileComponents();
 

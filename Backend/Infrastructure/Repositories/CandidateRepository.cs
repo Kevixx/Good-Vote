@@ -1,5 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using Backend.Core.Interfaces;
+using Backend.Core.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Infrastructure.Database.Repositories;
 
@@ -15,7 +16,10 @@ public class CandidateRepository : ICandidateRepository
     public async Task<CandidateProfile?> GetProfileByIdAsync(Guid id)
     {
         return await _context.CandidateProfiles
-            .AsNoTracking() // Use AsNoTracking for read-only queries to improve performance
+            .Include(c => c.Parties)
+            .Include(c => c.ElectionRegistrations)
+                .ThenInclude(er => er.Election)
+            .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == id);
     }
 
@@ -23,6 +27,8 @@ public class CandidateRepository : ICandidateRepository
     {
         return await _context.CandidateProfiles
             .Include(c => c.Parties)
+            .Include(c => c.ElectionRegistrations)
+                .ThenInclude(er => er.Election)
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.UserId == userId);
     }
@@ -31,6 +37,8 @@ public class CandidateRepository : ICandidateRepository
     {
         return await _context.CandidateProfiles
             .Include(c => c.Parties)
+            .Include(c => c.ElectionRegistrations)
+                .ThenInclude(er => er.Election)
             .AsNoTracking()
             .ToListAsync();
     }
@@ -39,19 +47,15 @@ public class CandidateRepository : ICandidateRepository
     {
         return await _context.CandidateProfiles
             .Include(c => c.Parties)
+            .Include(c => c.ElectionRegistrations)
+                .ThenInclude(er => er.Election)
             .FirstOrDefaultAsync(c => c.UserId == userId);
     }
 
     public async Task<CandidateProfile> AddAsync(CandidateProfile profile)
     {
-        // Tell EF Core that these parties already exist in the database!
-        if (profile.Parties.Any())
-        {
-            _context.PoliticalParties.AttachRange(profile.Parties);
-        }
+        AttachUniqueParties(profile);
 
-        // Now it is safe to add the profile. EF Core will only generate 
-        // the INSERT for the profile, and the INSERTs for the join table.
         _context.CandidateProfiles.Add(profile);
         await _context.SaveChangesAsync();
 
@@ -60,9 +64,7 @@ public class CandidateRepository : ICandidateRepository
 
     public async Task<CandidateProfile> UpdateAsync(CandidateProfile profile)
     {
-        // Because the profile is tracked, using GetTrackedByUserIdAsync, 
-        // EF Core ALREADY knows exactly which fields you changed in the 
-        // Service layer. Just save!
+        AttachUniqueParties(profile);
         await _context.SaveChangesAsync();
         return profile;
     }
@@ -80,5 +82,40 @@ public class CandidateRepository : ICandidateRepository
             .FirstOrDefaultAsync(c => c.UserId == userId);
 
         return profile?.Id;
+    }
+
+    private void AttachUniqueParties(CandidateProfile profile)
+    {
+        if (!profile.Parties.Any()) return;
+
+        var previousAutoDetect = _context.ChangeTracker.AutoDetectChangesEnabled;
+        _context.ChangeTracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            var trackedById = _context.ChangeTracker.Entries<PoliticalParty>()
+                .ToDictionary(e => e.Entity.Id, e => e.Entity);
+
+            var resolvedParties = new List<PoliticalParty>();
+            foreach (var party in profile.Parties)
+            {
+                if (trackedById.TryGetValue(party.Id, out var existing))
+                {
+                    resolvedParties.Add(existing);
+                }
+                else
+                {
+                    _context.PoliticalParties.Attach(party);
+                    trackedById[party.Id] = party;
+                    resolvedParties.Add(party);
+                }
+            }
+
+            profile.Parties.Clear();
+            profile.Parties.AddRange(resolvedParties);
+        }
+        finally
+        {
+            _context.ChangeTracker.AutoDetectChangesEnabled = previousAutoDetect;
+        }
     }
 }

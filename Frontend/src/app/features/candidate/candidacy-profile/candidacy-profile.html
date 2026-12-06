@@ -1,22 +1,20 @@
 @if(pageReady()) {
 <div class="container">
-    <div class="card">
+    <div class="card wide-card">
         <div class="header">
             <h2>{{ 'CANDIDATE.CANDIDACY.TITLE' | translate }}</h2>
-            <button class="icon-button" (click)="onClose()" aria-label="{{ 'COMMON.CLOSE' | translate }}">
+            <button type="button" class="icon-button" (click)="onClose()" aria-label="{{ 'COMMON.CLOSE' | translate }}">
                 <app-icon size="var(--icon-size-m)" src="assets/icons/close.svg">
                 </app-icon>
             </button>
         </div>
         <p class="subtitle">{{ 'CANDIDATE.CANDIDACY.SUBTITLE' | translate }}</p>
 
-        <!-- Bind the formGroup here -->
         <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
 
             <div class="form-group">
                 <label>{{ 'CANDIDATE.FIRST_NAME' | translate }}</label>
                 <input type="text" formControlName="firstName" required>
-                <!-- Use the new helper method here -->
                 <small class="message error collapsible" [class.collapse]="!isFieldInvalid('firstName', 'maxlength')">
                     {{ 'CANDIDATE.MESSAGES.LONG_ERROR_50' | translate }}
                 </small>
@@ -38,7 +36,7 @@
 
             <div class="form-group">
                 <label>{{ 'CANDIDATE.BIO_LABEL' | translate }}</label>
-                <textarea formControlName="bio" rows="6" placeholder="{{ 'CANDIDATE.BIO_PLACEHOLDER' | translate }}">
+                <textarea formControlName="bio" rows="4" placeholder="{{ 'CANDIDATE.BIO_PLACEHOLDER' | translate }}">
                 </textarea>
 
                 <small class="message error collapsible" [class.collapse]="!isFieldInvalid('bio', 'minlength')">
@@ -60,7 +58,7 @@
 
             <div class="form-group">
                 <label>{{ 'CANDIDATE.AGENDA_LABEL' | translate }}</label>
-                <textarea formControlName="agenda" rows="6"
+                <textarea formControlName="agenda" rows="5"
                     placeholder="{{ 'CANDIDATE.AGENDA_PLACEHOLDER' | translate }}" required>
                 </textarea>
 
@@ -75,10 +73,79 @@
                 </small>
             </div>
 
+            <!-- Beliefs / Policy Focus -->
+            <div class="form-group">
+                <label>{{ 'CANDIDATE.BELIEFS_LABEL' | translate }}</label>
+                <div class="chip-grid">
+                    @for (belief of availableBeliefs; track belief) {
+                    <button type="button" class="chip-btn"
+                        [class.active]="profileForm.controls.beliefs.value.includes(belief)"
+                        (click)="toggleBelief(belief)">
+                        {{ belief }}
+                    </button>
+                    }
+                </div>
+            </div>
 
-            <!-- We will add the Political Party dropdown and Keywords input here later -->
+            <!-- Political Parties -->
+            @if (availableParties().length > 0) {
+            <div class="form-group">
+                <label>{{ 'CANDIDATE.PARTY_LABEL' | translate }}</label>
+                <div class="chip-grid">
+                    @for (party of availableParties(); track party.id) {
+                    <button type="button" class="chip-btn"
+                        [class.active]="profileForm.controls.partyIds.value.includes(party.id)"
+                        (click)="toggleParty(party.id)">
+                        {{ party.name }}
+                    </button>
+                    }
+                </div>
+            </div>
+            }
 
-            <!-- Action Buttons Container -->
+            <!-- Elections & Contested Positions -->
+            @if (availableElections().length > 0) {
+            <div class="form-group">
+                <label>{{ 'CANDIDATE.ELECTIONS_LABEL' | translate }}</label>
+                <div class="enrollment-row">
+                    <select [ngModel]="selectedElectionId()" [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="onElectionSelected($event)">
+                        <option value="">{{ 'CANDIDATE.SELECT_ELECTION' | translate }}</option>
+                        @for (election of availableElections(); track election.id) {
+                        <option [value]="election.id">{{ election.title }} ({{ election.scope }})</option>
+                        }
+                    </select>
+
+                    <select [ngModel]="selectedPosition()" [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="selectedPosition.set($event)" [disabled]="!selectedElectionId()">
+                        <option value="">{{ 'CANDIDATE.SELECT_POSITION' | translate }}</option>
+                        @for (pos of availablePositionsForElection(); track pos) {
+                        <option [value]="pos">{{ pos }}</option>
+                        }
+                    </select>
+
+                    <button type="button" class="btn-secondary add-btn"
+                        [disabled]="!selectedElectionId() || !selectedPosition()"
+                        (click)="addElectionRegistration()">
+                        {{ 'CANDIDATE.ADD_ELECTION' | translate }}
+                    </button>
+                </div>
+
+                @if (selectedElections().length > 0) {
+                <div class="selected-tags">
+                    @for (reg of selectedElections(); track reg.electionId + '-' + reg.position) {
+                    <span class="selected-tag">
+                        {{ reg.electionTitle || reg.electionId }} — {{ reg.position }}
+                        <button type="button" class="tag-remove"
+                            (click)="removeElectionRegistration(reg.electionId, reg.position)"
+                            aria-label="Remove">×</button>
+                    </span>
+                    }
+                </div>
+                }
+            </div>
+            }
+
             <div class="actions-container">
                 <button type="submit" [disabled]="profileForm.invalid || isLoading() || noChangesMade()"
                     class="btn-primary btn-wide" [class.loading]="isLoading()">
@@ -86,7 +153,6 @@
                     translate }}
                 </button>
 
-                <!-- Show Delete button only if the candidacy already exists -->
                 @if (candidacyExists()) {
                 <button type="button" class="icon-button" (click)="onDelete()" [disabled]="isLoading()"
                     aria-label="{{ 'COMMON.DELETE' | translate }}">
@@ -94,7 +160,6 @@
                     </app-icon>
                 </button>
                 }
-
             </div>
         </form>
 

@@ -7,4 +7,5 @@ public interface IElectionService
 {
     Task<Election> CreateElectionAsync(Guid userId, CreateElectionDto dto);
     Task<Election?> GetElectionByIdAsync(Guid id);
+    Task<IEnumerable<ElectionDto>> GetAllElectionsAsync(string? scope = null, string? country = null);
 }

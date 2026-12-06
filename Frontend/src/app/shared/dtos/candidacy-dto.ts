@@ -1,3 +1,5 @@
+import { CandidateElectionDto } from './candidate-election-dto';
+
 export interface CandidateDto {
   id: string;
   firstName: string;
@@ -6,5 +8,8 @@ export interface CandidateDto {
   linkedInUrl?: string;
   agenda: string;
   keyWords?: string[];
+  beliefs?: string[];
   partyIds: string[];
+  partyNames?: string[];
+  elections?: CandidateElectionDto[];
 }

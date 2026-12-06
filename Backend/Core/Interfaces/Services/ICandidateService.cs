@@ -1,3 +1,5 @@
+using Backend.Core.DTOs;
+
 namespace Backend.Core.Interfaces;
 
 public interface ICandidateService
@@ -7,6 +9,6 @@ public interface ICandidateService
     Task<CandidateProfile?> GetProfileByUserIdAsync(Guid userId);
     Task<CandidateProfile> UpdateProfileAsync(Guid userId, CandidateDto dto);
     Task DeleteProfileAsync(Guid userId);
-    Task<IEnumerable<CandidateDto>> GetAllCandidatesAsync();
+    Task<IEnumerable<CandidateDto>> GetAllCandidatesAsync(CandidateFilterDto? filter = null);
     Task<bool> IsCandidateAsync(Guid userId);
 }

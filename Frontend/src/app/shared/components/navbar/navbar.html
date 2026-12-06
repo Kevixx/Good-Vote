@@ -34,6 +34,11 @@
                         </a>
                     </li>
                     <li>
+                        <a routerLink="/news" routerLinkActive="active-link" (click)="closeMenu()">
+                            {{ 'NAVBAR.NEWS' | translate }}
+                        </a>
+                    </li>
+                    <li>
                         <a routerLink="/create-profile" routerLinkActive="active-link" (click)="closeMenu()">
                             {{ 'NAVBAR.CANDIDACY' | translate }}
                         </a>

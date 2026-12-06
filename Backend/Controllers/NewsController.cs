@@ -1,0 +1,87 @@
+using System.Security.Claims;
+using Backend.Core.DTOs;
+using Backend.Core.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Backend.Controllers;
+
+[Authorize]
+[ApiController]
+[Route("api/[controller]")]
+public class NewsController : ControllerBase
+{
+    private readonly INewsService _newsService;
+
+    public NewsController(INewsService newsService)
+    {
+        _newsService = newsService;
+    }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetNews(
+        [FromQuery] string? scope = null,
+        [FromQuery] string? country = null,
+        [FromQuery] string? region = null,
+        [FromQuery] string? city = null,
+        [FromQuery] string? type = null,
+        [FromQuery] Guid? candidateId = null,
+        [FromQuery] Guid? electionId = null,
+        [FromQuery] bool? promiseRelevantOnly = null)
+    {
+        var hasFilters = !string.IsNullOrWhiteSpace(scope)
+            || !string.IsNullOrWhiteSpace(country)
+            || !string.IsNullOrWhiteSpace(region)
+            || !string.IsNullOrWhiteSpace(city)
+            || !string.IsNullOrWhiteSpace(type)
+            || candidateId.HasValue
+            || electionId.HasValue
+            || promiseRelevantOnly.HasValue;
+
+        var filter = hasFilters
+            ? new NewsFilterDto
+            {
+                Scope = scope,
+                Country = country,
+                Region = region,
+                City = city,
+                Type = type,
+                CandidateProfileId = candidateId,
+                ElectionId = electionId,
+                PromiseRelevantOnly = promiseRelevantOnly
+            }
+            : null;
+
+        var news = await _newsService.GetNewsAsync(filter);
+        return Ok(news);
+    }
+
+    [HttpGet("scores")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetScoreboard()
+    {
+        var scoreboard = await _newsService.GetScoreboardAsync();
+        return Ok(scoreboard);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateNewsItem([FromBody] CreateNewsItemDto dto)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        {
+            return Unauthorized(new { message = "Invalid user token." });
+        }
+
+        try
+        {
+            var created = await _newsService.CreateNewsItemAsync(userId, dto);
+            return CreatedAtAction(nameof(GetNews), new { id = created.Id }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+}

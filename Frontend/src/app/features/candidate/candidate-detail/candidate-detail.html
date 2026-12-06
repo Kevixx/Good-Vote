@@ -1,0 +1,87 @@
+<div class="detail-container">
+    <button type="button" class="back-btn" (click)="goBack()">
+        <app-icon src="assets/icons/arrow-back.svg" size="var(--icon-size-s)"></app-icon>
+        <span>{{ 'CANDIDATE.DETAIL.BACK' | translate }}</span>
+    </button>
+
+    @if (isLoading()) {
+    <div class="global-loader-overlay">
+        <div class="global-spinner" aria-hidden="true"></div>
+    </div>
+    } @else if (notFound() || !candidate()) {
+    <section class="detail-card">
+        <h2>{{ 'CANDIDATE.DETAIL.NOT_FOUND' | translate }}</h2>
+        <p class="muted">{{ 'CANDIDATE.DETAIL.NOT_FOUND_DESC' | translate }}</p>
+        <button type="button" class="btn-primary" (click)="goBack()">
+            {{ 'CANDIDATE.DETAIL.BACK' | translate }}
+        </button>
+    </section>
+    } @else {
+    <article class="detail-card">
+        <header class="detail-header">
+            <div>
+                <p class="kicker">{{ 'CANDIDATE.DETAIL.PROFILE_TAG' | translate }}</p>
+                <h1>{{ candidate()!.firstName }} {{ candidate()!.lastName }}</h1>
+            </div>
+
+            @if (candidate()!.linkedInUrl) {
+            <a [href]="candidate()!.linkedInUrl" target="_blank" rel="noopener noreferrer" class="btn-link">
+                {{ 'CANDIDATE.DETAIL.LINKEDIN' | translate }}
+            </a>
+            }
+        </header>
+
+        @if ((candidate()!.partyNames?.length ?? 0) > 0) {
+        <div class="meta-group">
+            <span class="meta-label">{{ 'CANDIDATE.PARTY_LABEL' | translate }}</span>
+            <div class="tag-list">
+                @for (party of candidate()!.partyNames; track party) {
+                <span class="tag">{{ party }}</span>
+                }
+            </div>
+        </div>
+        }
+
+        @if ((candidate()!.elections?.length ?? 0) > 0) {
+        <section class="detail-section">
+            <h2>{{ 'CANDIDATE.DETAIL.RUNNING_FOR' | translate }}</h2>
+            <div class="election-grid">
+                @for (entry of candidate()!.elections; track entry.electionId + '-' + entry.position) {
+                <div class="election-chip-card">
+                    <span class="kicker">{{ entry.electionScope }}</span>
+                    <strong>{{ entry.position }}</strong>
+                    <span class="muted">{{ entry.electionTitle }}</span>
+                </div>
+                }
+            </div>
+        </section>
+        }
+
+        @if ((candidate()!.beliefs?.length ?? 0) > 0 || (candidate()!.keyWords?.length ?? 0) > 0) {
+        <section class="detail-section">
+            <h2>{{ 'CANDIDATE.BELIEFS_LABEL' | translate }}</h2>
+            <div class="tag-list">
+                @for (belief of candidate()!.beliefs ?? []; track belief) {
+                <span class="tag tag-solid">{{ belief }}</span>
+                }
+                @for (kw of candidate()!.keyWords ?? []; track kw) {
+                <span class="tag">{{ kw }}</span>
+                }
+            </div>
+        </section>
+        }
+
+        <section class="detail-section">
+            <h2>{{ 'CANDIDATE.AGENDA_LABEL' | translate }}</h2>
+            <p class="prose">{{ candidate()!.agenda }}</p>
+        </section>
+
+        @if (candidate()!.bio) {
+        <section class="detail-section">
+            <h2>{{ 'CANDIDATE.BIO_LABEL' | translate }}</h2>
+            <p class="prose">{{ candidate()!.bio }}</p>
+        </section>
+        }
+    </article>
+    }
+</div>

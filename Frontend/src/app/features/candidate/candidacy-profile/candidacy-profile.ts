@@ -1,15 +1,25 @@
-import { Component, inject, OnInit, signal } from '@angular/core'; // Removed AfterViewInit
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { catchError, forkJoin, of } from 'rxjs';
 import { CandidateService } from '../../../core/services/candidate/candidate.service';
+import { PartyService } from '../../../core/services/party/party.service';
+import { ElectionService } from '../../../core/services/election/election.service';
 import { IconComponent } from '../../../shared/components/icon/icon';
 import { CandidateDto } from '../../../shared/dtos/candidacy-dto';
+import { PartyDto } from '../../../shared/dtos/party-dto';
+import {
+  COMMON_BELIEFS,
+  COMMON_POSITIONS,
+  ElectionDto,
+} from '../../../shared/dtos/election-dto';
+import { CandidateElectionDto } from '../../../shared/dtos/candidate-election-dto';
 
 @Component({
   selector: 'app-candidacy-profile',
   standalone: true,
-  imports: [ReactiveFormsModule, TranslatePipe, IconComponent],
+  imports: [ReactiveFormsModule, FormsModule, TranslatePipe, IconComponent],
   templateUrl: './candidacy-profile.html',
   styleUrls: ['./candidacy-profile.scss'],
 })
@@ -18,11 +28,30 @@ export class CandidacyProfileComponent implements OnInit {
   private router = inject(Router);
   private translate = inject(TranslateService);
   private candidateService = inject(CandidateService);
+  private partyService = inject(PartyService);
+  private electionService = inject(ElectionService);
+
+  readonly availableBeliefs = COMMON_BELIEFS;
 
   pageReady = signal(false);
   isLoading = signal(false);
   errorMessage = signal('');
   candidacyExists = signal(false);
+
+  availableParties = signal<PartyDto[]>([]);
+  availableElections = signal<ElectionDto[]>([]);
+  selectedElections = signal<CandidateElectionDto[]>([]);
+
+  selectedElectionId = signal('');
+  selectedPosition = signal('');
+
+  availablePositionsForElection = computed(() => {
+    const election = this.availableElections().find((e) => e.id === this.selectedElectionId());
+    if (election && election.positions.length > 0) {
+      return election.positions;
+    }
+    return COMMON_POSITIONS;
+  });
 
   private candidate: CandidateDto | null = null;
 
@@ -33,27 +62,39 @@ export class CandidacyProfileComponent implements OnInit {
     linkedInUrl: ['', [Validators.maxLength(200)]],
     agenda: ['', [Validators.required, Validators.minLength(20), Validators.maxLength(500)]],
     keyWords: [[] as string[], [Validators.maxLength(20)]],
+    beliefs: [[] as string[]],
     partyIds: [[] as string[]],
   });
 
   ngOnInit(): void {
-    this.candidateService.getMyCandidateProfile().subscribe({
-      next: (profileData) => {
-        // If the backend returns 204 No Content, profileData will be null
-        if (profileData) {
-          // They have a profile! Fill the form.
-          this.candidate = profileData;
-          this.profileForm.patchValue(profileData);
+    forkJoin({
+      profile: this.candidateService.getMyCandidateProfile(),
+      parties: this.partyService.getAllParties().pipe(catchError(() => of([] as PartyDto[]))),
+      elections: this.electionService
+        .getAllElections()
+        .pipe(catchError(() => of([] as ElectionDto[]))),
+    }).subscribe({
+      next: ({ profile, parties, elections }) => {
+        this.availableParties.set(parties);
+        this.availableElections.set(elections);
+
+        if (profile) {
+          this.candidate = profile;
+          this.profileForm.patchValue({
+            ...profile,
+            beliefs: profile.beliefs ?? [],
+            keyWords: profile.keyWords ?? [],
+            partyIds: profile.partyIds ?? [],
+          });
+          this.selectedElections.set(profile.elections ?? []);
           this.candidacyExists.set(true);
         } else {
-          // No profile yet. Leave form empty.
           this.candidacyExists.set(false);
         }
 
         this.pageReady.set(true);
       },
-      error: (err) => {
-        // Since 404s are gone, ONLY genuine errors (500 Server Error, 401 Unauthorized, etc.) end up here.
+      error: () => {
         this.errorMessage.set(this.translate.instant('CANDIDATE.CANDIDACY.MESSAGES.GENERIC_ERROR'));
         this.pageReady.set(true);
       },
@@ -65,6 +106,58 @@ export class CandidacyProfileComponent implements OnInit {
     return !!control && control.hasError(errorType) && (control.touched || control.dirty);
   }
 
+  toggleBelief(belief: string): void {
+    const current = this.profileForm.controls.beliefs.value;
+    const updated = current.includes(belief)
+      ? current.filter((b) => b !== belief)
+      : [...current, belief];
+    this.profileForm.controls.beliefs.setValue(updated);
+    this.profileForm.controls.beliefs.markAsDirty();
+  }
+
+  toggleParty(partyId: string): void {
+    const current = this.profileForm.controls.partyIds.value;
+    const updated = current.includes(partyId)
+      ? current.filter((id) => id !== partyId)
+      : [...current, partyId];
+    this.profileForm.controls.partyIds.setValue(updated);
+    this.profileForm.controls.partyIds.markAsDirty();
+  }
+
+  onElectionSelected(electionId: string): void {
+    this.selectedElectionId.set(electionId);
+    const positions = this.availablePositionsForElection();
+    this.selectedPosition.set(positions[0] ?? '');
+  }
+
+  addElectionRegistration(): void {
+    const electionId = this.selectedElectionId();
+    const position = this.selectedPosition().trim();
+    if (!electionId || !position) return;
+
+    const alreadyAdded = this.selectedElections().some(
+      (e) => e.electionId === electionId && e.position.toLowerCase() === position.toLowerCase(),
+    );
+    if (alreadyAdded) return;
+
+    const election = this.availableElections().find((e) => e.id === electionId);
+    this.selectedElections.update((current) => [
+      ...current,
+      {
+        electionId,
+        electionTitle: election?.title ?? '',
+        electionScope: election?.scope ?? '',
+        position,
+      },
+    ]);
+  }
+
+  removeElectionRegistration(electionId: string, position: string): void {
+    this.selectedElections.update((current) =>
+      current.filter((e) => !(e.electionId === electionId && e.position === position)),
+    );
+  }
+
   noChangesMade(): boolean {
     return (
       this.candidacyExists() &&
@@ -74,9 +167,20 @@ export class CandidacyProfileComponent implements OnInit {
       this.profileForm.controls.linkedInUrl.value === this.candidate?.linkedInUrl &&
       this.profileForm.controls.agenda.value === this.candidate?.agenda &&
       JSON.stringify(this.profileForm.controls.keyWords.value) ===
-        JSON.stringify(this.candidate?.keyWords) &&
+        JSON.stringify(this.candidate?.keyWords ?? []) &&
+      JSON.stringify(this.profileForm.controls.beliefs.value) ===
+        JSON.stringify(this.candidate?.beliefs ?? []) &&
       JSON.stringify(this.profileForm.controls.partyIds.value) ===
-        JSON.stringify(this.candidate?.partyIds)
+        JSON.stringify(this.candidate?.partyIds ?? []) &&
+      JSON.stringify(
+        this.selectedElections().map((e) => ({ electionId: e.electionId, position: e.position })),
+      ) ===
+        JSON.stringify(
+          (this.candidate?.elections ?? []).map((e) => ({
+            electionId: e.electionId,
+            position: e.position,
+          })),
+        )
     );
   }
 
@@ -92,13 +196,21 @@ export class CandidacyProfileComponent implements OnInit {
     const formValues = this.profileForm.getRawValue();
     this.profileForm.disable();
 
-    // Dynamically build the payload matching CandidateDto
+    const electionPayload = this.selectedElections().map((e) => ({
+      electionId: e.electionId,
+      position: e.position,
+    }));
+
     const request$ = this.candidacyExists()
       ? this.candidateService.updateCandidateProfile({
           ...formValues,
-          id: this.candidate?.id || '', // Ensure we have an ID for updates
+          id: this.candidate?.id || '',
+          elections: this.selectedElections(),
         })
-      : this.candidateService.createCandidateProfile(formValues);
+      : this.candidateService.createCandidateProfile({
+          ...formValues,
+          elections: electionPayload,
+        });
 
     request$.subscribe({
       next: () => {

@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { map, Observable } from 'rxjs';
 import { CreateCandidateDto } from '../../../shared/dtos/create-candidacy-dto';
 import { CandidateDto } from '../../../shared/dtos/candidacy-dto';
+import { CandidateFilterDto } from '../../../shared/dtos/candidate-filter-dto';
 
 @Injectable({
   providedIn: 'root',
@@ -28,13 +29,44 @@ export class CandidateService {
     return this.http.get<CandidateDto>(this.backendUrl);
   }
 
+  getCandidateById(id: string): Observable<CandidateDto> {
+    return this.http.get<CandidateDto>(`${this.backendUrl}/${id}`);
+  }
+
   checkCandidacy(): Observable<boolean> {
     return this.http
       .get<{ isCandidate: boolean }>(`${this.backendUrl}/isCandidate`)
       .pipe(map((response) => response.isCandidate));
   }
 
-  getAllCandidates(): Observable<CandidateDto[]> {
-    return this.http.get<CandidateDto[]>(`${this.backendUrl}/all`);
+  getAllCandidates(filter?: CandidateFilterDto): Observable<CandidateDto[]> {
+    let params = new HttpParams();
+
+    if (filter?.q?.trim()) {
+      params = params.set('q', filter.q.trim());
+    }
+    if (filter?.beliefs?.length) {
+      for (const belief of filter.beliefs) {
+        if (belief.trim()) {
+          params = params.append('beliefs', belief.trim());
+        }
+      }
+    }
+    if (filter?.electionId) {
+      params = params.set('electionId', filter.electionId);
+    }
+    if (filter?.scope) {
+      params = params.set('scope', filter.scope);
+    }
+    if (filter?.position) {
+      params = params.set('position', filter.position);
+    }
+    if (filter?.partyId) {
+      params = params.set('partyId', filter.partyId);
+    }
+
+    return params.keys().length > 0
+      ? this.http.get<CandidateDto[]>(`${this.backendUrl}/all`, { params })
+      : this.http.get<CandidateDto[]>(`${this.backendUrl}/all`);
   }
 }

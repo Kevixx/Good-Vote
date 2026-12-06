@@ -9,9 +9,9 @@
 
 ## Why GoodVote Exists
 
-Citizens often struggle to evaluate political candidates fairly: campaigns focus on simplified party marketing, media channels amplify polarized soundbites over neutral policy analysis, and high advertising costs give wealthy or donor-backed candidates an unfair advantage. Once elected, voters lack a clear baseline to hold representatives accountable to their stated promises.
+**Democracy breaks down when voters are uninformed.** Today, campaigns lean on slogans over real plans, news feeds amplify polarization, and expensive ads give wealthy or donor-backed candidates an unfair edge. Once someone takes office, promises fade and voters have no clear record to hold leaders accountable.
 
-**GoodVote** addresses these gaps around two core objectives:
+**GoodVote** keeps voters informed and levels the playing field around two core objectives:
 
 - **Equitable Presentation:** A standardized, neutral space where every candidate presents their biography, concrete policy agenda, and topic keywords on equal footing—independent of campaign budgets.
 - **Agenda Tracking:** A transparent, verifiable public baseline comparing candidates' stated goals against their actions and fulfilled commitments in office.
@@ -21,7 +21,8 @@ Citizens often struggle to evaluate political candidates fairly: campaigns focus
 ## Core Features
 
 - **Public Mission & Intro Page (`/`):** Explains the civic problem, GoodVote's solution, and directs visitors to sign in or return to their dashboard.
-- **Candidate Directory (`/dashboard`):** Publicly browsable listing of registered candidates with bios, agendas, LinkedIn profiles, and topic keyword badges.
+- **Candidate Directory & Detail Views (`/dashboard`, `/candidates/:id`):** Browse and filter candidates by **beliefs**, **election**, **level** (City / Regional / National / EU), **position** (Parliament, President, Prime Minister, Mayor, etc.), **party**, and search.
+- **Political News & Accountability Point System (`/news`):** Location-filtered feed (changeable anytime) for election announcements and concrete political actions. General announcements award `0` points, verified political actions award `±5` points (`2×` when tied to election promises), and party scores are derived strictly from their member candidates' scores.
 - **Candidacy Profile Management (`/create-profile`):** Create, edit, or delete a verified candidate profile (strictly 1-to-1 per authenticated account).
 - **Political Parties (`/create-party`):** Verified candidates can found political parties and manage transparent many-to-many party affiliations.
 - **Election Scheduling (`/create-election`):** Create and view structured elections with client- and server-enforced UTC date range validation.
@@ -60,7 +61,7 @@ GoodVote/
 ├── scripts/test-coverage.sh   # Local Frontend & Backend test + coverage runner
 ├── .github/workflows/deploy.yml # Atomic CI/CD pipeline (build, test, coverage, deploy)
 ├── AGENTS.md                  # Repo-wide architecture, SOLID, security & testing guide
-└── report.md                  # Full system architecture & technical design report
+└── Report.md                  # Full system architecture & technical design report
 ```
 
 ---
@@ -118,5 +119,6 @@ Pushes to `main` trigger `.github/workflows/deploy.yml`, which builds and tests 
 
 ## Documentation
 
-- **[Technical Design Report](report.md)** — Detailed architecture, security controls, database schema, CI/CD, and testing strategy.
+- **[Technical Design Report](Report.md)** — Detailed architecture, security controls, database schema, CI/CD, and testing strategy.
+- **[User Stories & Roadmap](USER_STORIES.md)** — Epics, acceptance criteria, Election Authority governance model, and Phase 2–4 roadmap.
 - **[Agent & Contributor Guides](AGENTS.md)** — Cross-stack SOLID and security standards, plus tier-specific guides in [Frontend/AGENTS.md](Frontend/AGENTS.md) and [Backend/AGENTS.md](Backend/AGENTS.md).

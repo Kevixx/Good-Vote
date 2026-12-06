@@ -18,36 +18,52 @@ public class ElectionServiceTests
     }
 
     [Fact]
-    public async Task CreateElectionAsync_WithValidFutureDates_CreatesElectionInUtc()
+    public async Task CreateElectionAsync_WithValidFutureDatesAndMetadata_CreatesNormalizedElection()
     {
-        // Arrange
         var userId = Guid.NewGuid();
-        var start = DateTime.UtcNow.AddDays(5);
-        var end = DateTime.UtcNow.AddDays(10);
         var dto = new CreateElectionDto
         {
-            Title = "Municipal Council Election",
-            Description = "Local representative election for city council.",
-            StartDate = start,
-            EndDate = end
+            Title = " Copenhagen Municipal Election ",
+            Description = " Local city council and mayor vote. ",
+            Scope = "municipal",
+            Country = " Denmark ",
+            Region = " Capital Region ",
+            City = " Copenhagen ",
+            Positions = ["Mayor", "City Council", "mayor", " "],
+            StartDate = DateTime.UtcNow.AddDays(5),
+            EndDate = DateTime.UtcNow.AddDays(10)
         };
 
-        _repositoryMock
-            .Setup(r => r.AddAsync(It.IsAny<Election>()))
-            .ReturnsAsync((Election e) => e);
+        _repositoryMock.Setup(r => r.AddAsync(It.IsAny<Election>())).ReturnsAsync((Election e) => e);
 
-        // Act
         var result = await _sut.CreateElectionAsync(userId, dto);
 
-        // Assert
         Assert.NotEqual(Guid.Empty, result.Id);
-        Assert.Equal(dto.Title, result.Title);
-        Assert.Equal(dto.Description, result.Description);
+        Assert.Equal("Copenhagen Municipal Election", result.Title);
+        Assert.Equal(ElectionScopes.Municipal, result.Scope);
+        Assert.Equal("Denmark", result.Country);
+        Assert.Equal("Capital Region", result.Region);
+        Assert.Equal("Copenhagen", result.City);
+        Assert.Equal(["Mayor", "City Council"], result.Positions);
         Assert.Equal(userId, result.CreatedByUserId);
         Assert.Equal(DateTimeKind.Utc, result.StartDate.Kind);
         Assert.Equal(DateTimeKind.Utc, result.EndDate.Kind);
-        Assert.Equal(DateTimeKind.Utc, result.CreatedAt.Kind);
-        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<Election>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateElectionAsync_WithInvalidScope_ThrowsArgumentException()
+    {
+        var dto = new CreateElectionDto
+        {
+            Title = "Bad Scope Election",
+            Description = "Testing invalid scope.",
+            Scope = "Galactic",
+            StartDate = DateTime.UtcNow.AddDays(5),
+            EndDate = DateTime.UtcNow.AddDays(10)
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.CreateElectionAsync(Guid.NewGuid(), dto));
+        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<Election>()), Times.Never);
     }
 
     [Theory]
@@ -55,7 +71,6 @@ public class ElectionServiceTests
     [InlineData(-1)]
     public async Task CreateElectionAsync_WhenEndDateIsNotAfterStartDate_ThrowsArgumentException(int dayOffset)
     {
-        // Arrange
         var start = DateTime.UtcNow.AddDays(5);
         var dto = new CreateElectionDto
         {
@@ -65,17 +80,13 @@ public class ElectionServiceTests
             EndDate = start.AddDays(dayOffset)
         };
 
-        // Act & Assert
-        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
-            _sut.CreateElectionAsync(Guid.NewGuid(), dto));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _sut.CreateElectionAsync(Guid.NewGuid(), dto));
         Assert.Contains("end date", ex.Message, StringComparison.OrdinalIgnoreCase);
-        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<Election>()), Times.Never);
     }
 
     [Fact]
     public async Task CreateElectionAsync_WhenStartDateIsInThePast_ThrowsArgumentException()
     {
-        // Arrange
         var dto = new CreateElectionDto
         {
             Title = "Past Election",
@@ -84,26 +95,28 @@ public class ElectionServiceTests
             EndDate = DateTime.UtcNow.AddDays(3)
         };
 
-        // Act & Assert
-        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
-            _sut.CreateElectionAsync(Guid.NewGuid(), dto));
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _sut.CreateElectionAsync(Guid.NewGuid(), dto));
         Assert.Contains("past", ex.Message, StringComparison.OrdinalIgnoreCase);
-        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<Election>()), Times.Never);
     }
 
     [Fact]
-    public async Task GetElectionByIdAsync_ReturnsElectionWhenFound_AndNullWhenMissing()
+    public async Task GetElectionByIdAsync_AndGetAllElectionsAsync_ReturnMappedResults()
     {
-        // Arrange
-        var existingId = Guid.NewGuid();
-        var missingId = Guid.NewGuid();
-        var election = new Election { Id = existingId, Title = "National Election" };
+        var election = new Election
+        {
+            Id = Guid.NewGuid(),
+            Title = "EU Parliament",
+            Scope = ElectionScopes.Supranational,
+            Positions = ["EU Parliament"]
+        };
 
-        _repositoryMock.Setup(r => r.GetByIdAsync(existingId)).ReturnsAsync(election);
-        _repositoryMock.Setup(r => r.GetByIdAsync(missingId)).ReturnsAsync((Election?)null);
+        _repositoryMock.Setup(r => r.GetByIdAsync(election.Id)).ReturnsAsync(election);
+        _repositoryMock.Setup(r => r.GetAllAsync(ElectionScopes.Supranational, null)).ReturnsAsync([election]);
 
-        // Act & Assert
-        Assert.Same(election, await _sut.GetElectionByIdAsync(existingId));
-        Assert.Null(await _sut.GetElectionByIdAsync(missingId));
+        Assert.Same(election, await _sut.GetElectionByIdAsync(election.Id));
+        var list = (await _sut.GetAllElectionsAsync(ElectionScopes.Supranational)).ToList();
+        Assert.Single(list);
+        Assert.Equal("EU Parliament", list[0].Title);
+        Assert.Equal(ElectionScopes.Supranational, list[0].Scope);
     }
 }

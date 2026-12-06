@@ -1,6 +1,13 @@
+import { ElectionScope } from './election-dto';
+
 export interface CreateElectionDto {
   title: string;
   description: string;
-  startDate: string; // The HTML datetime-local input provides a string
+  scope?: ElectionScope | string;
+  country?: string;
+  region?: string;
+  city?: string;
+  positions?: string[];
+  startDate: string;
   endDate: string;
 }

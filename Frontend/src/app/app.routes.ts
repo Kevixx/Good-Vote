@@ -44,6 +44,18 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard').then((m) => m.DashboardComponent),
       },
       {
+        path: 'news',
+        loadComponent: () =>
+          import('./features/news/news-page/news-page').then((m) => m.NewsPageComponent),
+      },
+      {
+        path: 'candidates/:id',
+        loadComponent: () =>
+          import('./features/candidate/candidate-detail/candidate-detail').then(
+            (m) => m.CandidateDetailComponent,
+          ),
+      },
+      {
         path: 'create-profile',
         loadComponent: () =>
           import('./features/candidate/candidacy-profile/candidacy-profile').then(

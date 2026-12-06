@@ -7,10 +7,11 @@ namespace Backend.Tests.Repositories;
 public class CandidateRepositoryTests
 {
     [Fact]
-    public async Task AddAsync_PersistsProfileAndLinksExistingPartiesWithoutDuplicatingParties()
+    public async Task AddAsync_PersistsProfileBeliefsPartiesAndElectionRegistrationsWithoutDuplicatingParties()
     {
         using var db = new SqliteTestDatabase();
         var partyId = Guid.NewGuid();
+        var electionId = Guid.NewGuid();
 
         await using (var seedCtx = db.CreateContext())
         {
@@ -22,19 +23,44 @@ public class CandidateRepositoryTests
                 FounderCandidateId = Guid.NewGuid(),
                 CreatedAt = DateTime.UtcNow
             });
+            seedCtx.Elections.Add(new Election
+            {
+                Id = electionId,
+                Title = "EU Parliament 2029",
+                Description = "European Parliament election",
+                Scope = ElectionScopes.Supranational,
+                Positions = ["EU Parliament"],
+                StartDate = DateTime.UtcNow.AddDays(30),
+                EndDate = DateTime.UtcNow.AddDays(33),
+                CreatedByUserId = Guid.NewGuid(),
+                CreatedAt = DateTime.UtcNow
+            });
             await seedCtx.SaveChangesAsync();
         }
 
+        var profileId = Guid.NewGuid();
         var profile = new CandidateProfile
         {
-            Id = Guid.NewGuid(),
+            Id = profileId,
             UserId = Guid.NewGuid(),
             FirstName = "Ada",
             LastName = "Lovelace",
             Bio = "Mathematician",
             Agenda = "Open science policy",
             KeyWords = ["Science", "Education"],
-            Parties = [new PoliticalParty { Id = partyId }]
+            Beliefs = ["Climate Action", "Digital Rights"],
+            Parties = [new PoliticalParty { Id = partyId }],
+            ElectionRegistrations =
+            [
+                new CandidateElection
+                {
+                    Id = Guid.NewGuid(),
+                    CandidateProfileId = profileId,
+                    ElectionId = electionId,
+                    Position = "EU Parliament",
+                    RegisteredAt = DateTime.UtcNow
+                }
+            ]
         };
 
         await using (var writeCtx = db.CreateContext())
@@ -50,10 +76,12 @@ public class CandidateRepositoryTests
 
             Assert.NotNull(loaded);
             Assert.Equal("Ada", loaded.FirstName);
+            Assert.Equal(["Climate Action", "Digital Rights"], loaded.Beliefs);
             Assert.Single(loaded.Parties);
-            Assert.Equal(partyId, loaded.Parties[0].Id);
+            Assert.Single(loaded.ElectionRegistrations);
+            Assert.Equal("EU Parliament 2029", loaded.ElectionRegistrations[0].Election.Title);
             Assert.Equal(1, await readCtx.PoliticalParties.CountAsync());
-            Assert.Empty(readCtx.ChangeTracker.Entries()); // Verifies AsNoTracking
+            Assert.Empty(readCtx.ChangeTracker.Entries());
         }
     }
 
@@ -65,8 +93,7 @@ public class CandidateRepositoryTests
 
         await using (var ctx1 = db.CreateContext())
         {
-            var repo = new CandidateRepository(ctx1);
-            await repo.AddAsync(new CandidateProfile
+            await new CandidateRepository(ctx1).AddAsync(new CandidateProfile
             {
                 Id = Guid.NewGuid(),
                 UserId = sharedUserId,
@@ -77,10 +104,8 @@ public class CandidateRepositoryTests
         }
 
         await using var ctx2 = db.CreateContext();
-        var repo2 = new CandidateRepository(ctx2);
-
         await Assert.ThrowsAsync<DbUpdateException>(() =>
-            repo2.AddAsync(new CandidateProfile
+            new CandidateRepository(ctx2).AddAsync(new CandidateProfile
             {
                 Id = Guid.NewGuid(),
                 UserId = sharedUserId,
@@ -105,8 +130,7 @@ public class CandidateRepositoryTests
 
         await using (var writeCtx = db.CreateContext())
         {
-            var repo = new CandidateRepository(writeCtx);
-            await repo.AddAsync(profile);
+            await new CandidateRepository(writeCtx).AddAsync(profile);
         }
 
         await using var readCtx = db.CreateContext();
@@ -126,23 +150,34 @@ public class CandidateRepositoryTests
     }
 
     [Fact]
-    public async Task GetTrackedByUserIdAsync_UpdateAsync_AndDeleteAsync_PersistChanges()
+    public async Task GetTrackedByUserIdAsync_UpdateAsync_WithExistingAndNewParty_AndDeleteAsync_PersistChanges()
     {
         using var db = new SqliteTestDatabase();
+        var party1Id = Guid.NewGuid();
+        var party2Id = Guid.NewGuid();
         var userId = Guid.NewGuid();
+
+        await using (var seedCtx = db.CreateContext())
+        {
+            seedCtx.PoliticalParties.AddRange(
+                new PoliticalParty { Id = party1Id, Name = "Party One", Description = "Desc 1", FounderCandidateId = Guid.NewGuid() },
+                new PoliticalParty { Id = party2Id, Name = "Party Two", Description = "Desc 2", FounderCandidateId = Guid.NewGuid() });
+            await seedCtx.SaveChangesAsync();
+        }
+
         var profile = new CandidateProfile
         {
             Id = Guid.NewGuid(),
             UserId = userId,
             FirstName = "Original",
             LastName = "Name",
-            Agenda = "Original agenda"
+            Agenda = "Original agenda",
+            Parties = [new PoliticalParty { Id = party1Id }]
         };
 
         await using (var writeCtx = db.CreateContext())
         {
-            var repo = new CandidateRepository(writeCtx);
-            await repo.AddAsync(profile);
+            await new CandidateRepository(writeCtx).AddAsync(profile);
         }
 
         await using (var updateCtx = db.CreateContext())
@@ -152,15 +187,18 @@ public class CandidateRepositoryTests
             Assert.NotNull(tracked);
 
             tracked.FirstName = "Updated";
+            tracked.Parties.Clear();
+            tracked.Parties.Add(new PoliticalParty { Id = party1Id });
+            tracked.Parties.Add(new PoliticalParty { Id = party2Id });
             await repo.UpdateAsync(tracked);
         }
 
         await using (var verifyCtx = db.CreateContext())
         {
-            var repo = new CandidateRepository(verifyCtx);
-            var reloaded = await repo.GetByUserIdAsync(userId);
+            var reloaded = await new CandidateRepository(verifyCtx).GetByUserIdAsync(userId);
             Assert.NotNull(reloaded);
             Assert.Equal("Updated", reloaded.FirstName);
+            Assert.Equal(2, reloaded.Parties.Count);
         }
 
         await using (var deleteCtx = db.CreateContext())
@@ -173,8 +211,7 @@ public class CandidateRepositoryTests
 
         await using (var finalCtx = db.CreateContext())
         {
-            var repo = new CandidateRepository(finalCtx);
-            Assert.Null(await repo.GetByUserIdAsync(userId));
+            Assert.Null(await new CandidateRepository(finalCtx).GetByUserIdAsync(userId));
         }
     }
 }

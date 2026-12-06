@@ -1,9 +1,9 @@
 @if(pageReady()) {
 <div class="container">
-    <div class="card">
+    <div class="card wide-card">
         <div class="header">
             <h2>{{ 'ELECTION.CREATE_ELECTION.TITLE' | translate }}</h2>
-            <button class="icon-button" (click)="onClose()" aria-label="{{ 'COMMON.CLOSE' | translate }}">
+            <button type="button" class="icon-button" (click)="onClose()" aria-label="{{ 'COMMON.CLOSE' | translate }}">
                 <app-icon size="var(--icon-size-m)" src="assets/icons/close.svg">
                 </app-icon>
             </button>
@@ -27,6 +27,67 @@
             </div>
 
             <div class="form-group">
+                <label>{{ 'ELECTION.CREATE_ELECTION.FORM.SCOPE_LABEL' | translate }}</label>
+                <select formControlName="scope">
+                    @for (scope of scopes; track scope) {
+                    <option [value]="scope">{{ ('ELECTION.SCOPES.' + scope.toUpperCase()) | translate }}</option>
+                    }
+                </select>
+            </div>
+
+            <div class="location-grid">
+                <div class="form-group">
+                    <label>{{ 'ELECTION.CREATE_ELECTION.FORM.COUNTRY_LABEL' | translate }}</label>
+                    <input type="text" formControlName="country"
+                        placeholder="{{ 'ELECTION.CREATE_ELECTION.FORM.COUNTRY_PLACEHOLDER' | translate }}" />
+                </div>
+
+                <div class="form-group">
+                    <label>{{ 'ELECTION.CREATE_ELECTION.FORM.REGION_LABEL' | translate }}</label>
+                    <input type="text" formControlName="region"
+                        placeholder="{{ 'ELECTION.CREATE_ELECTION.FORM.REGION_PLACEHOLDER' | translate }}" />
+                </div>
+
+                <div class="form-group">
+                    <label>{{ 'ELECTION.CREATE_ELECTION.FORM.CITY_LABEL' | translate }}</label>
+                    <input type="text" formControlName="city"
+                        placeholder="{{ 'ELECTION.CREATE_ELECTION.FORM.CITY_PLACEHOLDER' | translate }}" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>{{ 'ELECTION.CREATE_ELECTION.FORM.POSITIONS_LABEL' | translate }}</label>
+                <div class="chip-grid">
+                    @for (pos of suggestedPositions; track pos) {
+                    <button type="button" class="chip-btn" [class.active]="selectedPositions().includes(pos)"
+                        (click)="togglePosition(pos)">
+                        {{ pos }}
+                    </button>
+                    }
+                </div>
+
+                <div class="custom-position-row">
+                    <input type="text" [(ngModel)]="customPosition" [ngModelOptions]="{ standalone: true }"
+                        placeholder="{{ 'ELECTION.CREATE_ELECTION.FORM.CUSTOM_POSITION_PLACEHOLDER' | translate }}"
+                        (keydown.enter)="$event.preventDefault(); addCustomPosition()" />
+                    <button type="button" class="btn-secondary add-btn" (click)="addCustomPosition()">
+                        {{ 'ELECTION.CREATE_ELECTION.FORM.ADD_POSITION' | translate }}
+                    </button>
+                </div>
+
+                @if (selectedPositions().length > 0) {
+                <div class="selected-tags">
+                    @for (pos of selectedPositions(); track pos) {
+                    <span class="selected-tag">
+                        {{ pos }}
+                        <button type="button" class="tag-remove" (click)="removePosition(pos)" aria-label="Remove">×</button>
+                    </span>
+                    }
+                </div>
+                }
+            </div>
+
+            <div class="form-group">
                 <label>{{ 'ELECTION.CREATE_ELECTION.FORM.DESCRIPTION_LABEL' | translate }}</label>
                 <textarea formControlName="description" rows="3"
                     placeholder="{{ 'ELECTION.CREATE_ELECTION.FORM.DESCRIPTION_PLACEHOLDER' | translate }}"
@@ -42,7 +103,6 @@
                 </small>
             </div>
 
-            <!-- Date Pickers -->
             <div class="form-group-row">
                 <div class="form-group">
                     <label>{{ 'ELECTION.CREATE_ELECTION.FORM.START_DATE_LABEL' | translate }}</label>
@@ -53,15 +113,12 @@
                     <label>{{ 'ELECTION.CREATE_ELECTION.FORM.END_DATE_LABEL' | translate }}</label>
                     <input class="datetime-input" type="datetime-local" formControlName="endDate" required />
 
-                    <!-- Custom Form-Level Error Message -->
                     <small class="message error collapsible"
                         [class.collapse]="!electionForm.hasError('dateRangeInvalid') || !electionForm.get('endDate')?.touched">
                         {{ 'ELECTION.CREATE_ELECTION.MESSAGES.DATE_RANGE_INVALID' | translate }}
                     </small>
                 </div>
             </div>
-
-
 
             <button type="submit" [disabled]="electionForm.invalid || isLoading()" class="btn-primary btn-wide"
                 [class.loading]="isLoading()">

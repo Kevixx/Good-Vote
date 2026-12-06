@@ -1,7 +1,7 @@
 export interface PartyDto {
+  id: string;
   name: string;
   description: string;
-  agenda: string;
-  keyWords: string[];
-  coalition: string[] | null;
+  founderCandidateId?: string;
+  createdAt?: string;
 }
