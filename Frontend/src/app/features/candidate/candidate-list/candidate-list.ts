@@ -106,7 +106,7 @@ export class CandidateListComponent implements OnInit {
 
     this.candidateService.getAllCandidates(this.buildFilter()).subscribe({
       next: (data: CandidateDto[]) => {
-        this.candidates.set(data);
+        this.candidates.set(this.shuffleUnbiased(data));
         this.isLoading.set(false);
       },
       error: (err) => {
@@ -114,6 +114,26 @@ export class CandidateListComponent implements OnInit {
         this.isLoading.set(false);
       },
     });
+  }
+
+  /**
+   * Unbiased Fisher–Yates shuffle so candidate discovery never displays candidates
+   * in alphabetical, registration, or any fixed positional order.
+   */
+  shuffleUnbiased(items: CandidateDto[]): CandidateDto[] {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      let j: number;
+      if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+        const buf = new Uint32Array(1);
+        crypto.getRandomValues(buf);
+        j = buf[0] % (i + 1);
+      } else {
+        j = Math.floor(Math.random() * (i + 1));
+      }
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
   }
 
   onScopeChange(scope: string): void {

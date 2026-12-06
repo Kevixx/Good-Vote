@@ -166,4 +166,24 @@ describe('CandidateListComponent', () => {
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
+
+  it('shuffles discovery candidates in an unbiased randomized order without losing entries', () => {
+    const ordered: CandidateDto[] = Array.from({ length: 12 }, (_, idx) => ({
+      id: `cand-${idx}`,
+      firstName: `Candidate${String.fromCharCode(65 + idx)}`,
+      lastName: 'Equal',
+      agenda: 'Equal civic visibility',
+      partyIds: [],
+    }));
+
+    const seenOrders = new Set<string>();
+    for (let run = 0; run < 5; run++) {
+      const shuffled = component.shuffleUnbiased(ordered);
+      expect(shuffled).toHaveLength(ordered.length);
+      expect(shuffled.map((c) => c.id).sort()).toEqual(ordered.map((c) => c.id).sort());
+      seenOrders.add(shuffled.map((c) => c.id).join(','));
+    }
+
+    expect(seenOrders.size).toBeGreaterThan(1);
+  });
 });

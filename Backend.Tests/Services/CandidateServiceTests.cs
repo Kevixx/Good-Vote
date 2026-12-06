@@ -235,4 +235,34 @@ public class CandidateServiceTests
         Assert.Equal(1, pool.Count(b => b.Equals("Open Science", StringComparison.OrdinalIgnoreCase)));
         Assert.Equal(1, pool.Count(b => b.Equals("Education", StringComparison.OrdinalIgnoreCase)));
     }
+
+    [Fact]
+    public async Task GetAllCandidatesAsync_RandomizesDiscoveryOrderWithoutDroppingCandidates()
+    {
+        // Arrange: 12 alphabetically ordered candidates
+        var ordered = Enumerable.Range(0, 12)
+            .Select(i => new CandidateProfile
+            {
+                Id = Guid.NewGuid(),
+                FirstName = $"Candidate{(char)('A' + i)}",
+                LastName = "Test",
+                Agenda = "Fair civic representation"
+            })
+            .ToList();
+
+        _repositoryMock.Setup(r => r.GetAllAsync()).ReturnsAsync(ordered);
+        var expectedIds = ordered.Select(c => c.Id).OrderBy(id => id).ToList();
+
+        // Act: fetch multiple discovery lists
+        var orders = new HashSet<string>();
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var result = (await _sut.GetAllCandidatesAsync()).ToList();
+            Assert.Equal(expectedIds, result.Select(c => c.Id).OrderBy(id => id).ToList());
+            orders.Add(string.Join(",", result.Select(c => c.FirstName)));
+        }
+
+        // Assert: not locked to alphabetical or any single static order (12! = 479,001,600 permutations)
+        Assert.True(orders.Count > 1, "Candidate discovery list should be randomized rather than returning a fixed order.");
+    }
 }

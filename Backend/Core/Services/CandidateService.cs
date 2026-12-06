@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Backend.Core.DTOs;
 using Backend.Core.Interfaces;
 using Backend.Core.Models;
@@ -158,7 +159,22 @@ public class CandidateService : ICandidateService
             profiles = ApplyFilter(profiles, filter);
         }
 
-        return profiles.Select(MapToDto);
+        return ShuffleUnbiased(profiles.Select(MapToDto));
+    }
+
+    /// <summary>
+    /// Cryptographically unbiased Fisher–Yates shuffle so candidate discovery never favors
+    /// alphabetical position, registration order, or any fixed sort bias.
+    /// </summary>
+    public static List<T> ShuffleUnbiased<T>(IEnumerable<T> items)
+    {
+        var list = items.ToList();
+        for (var i = list.Count - 1; i > 0; i--)
+        {
+            var j = RandomNumberGenerator.GetInt32(i + 1);
+            (list[i], list[j]) = (list[j], list[i]);
+        }
+        return list;
     }
 
     public async Task<IReadOnlyList<string>> GetBeliefPoolAsync()

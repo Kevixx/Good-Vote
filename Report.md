@@ -477,6 +477,7 @@ To minimize voter cognitive load while maximizing relevance, candidate discovery
 - **Filter by Beliefs & Policy Topics:** Multi-select filtering across structured values and policy tags (e.g., Healthcare, Education, Climate, Economy, Digital Rights) so voters quickly surface aligned candidates.
 - **Filter by Election & Scope:** Narrow candidates to a specific upcoming election or jurisdiction level (City, Regional, National, EU).
 - **Filter by Position & Party:** Compare only contenders running for the same office (e.g., Parliament vs. President vs. Prime Minister) or affiliated with a specific party, alongside free-text search and side-by-side comparison.
+- **Unbiased Randomized Discovery Order (`US-5.6`):** Candidate lists are never sorted alphabetically, chronologically, or by campaign spend; both the API (`CandidateService.ShuffleUnbiased` using cryptographic `RandomNumberGenerator.GetInt32` Fisher–Yates) and the UI (`CandidateListComponent.shuffleUnbiased`) randomize discovery ordering on every load to eliminate ballot-position bias.
 
 ### 11.4 Political News, Accountability Point System & Promise Tracking
 
