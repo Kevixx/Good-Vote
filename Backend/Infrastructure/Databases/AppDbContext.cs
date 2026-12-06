@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<NewsItemReaction> NewsItemReactions { get; set; }
     public DbSet<CandidatePromise> CandidatePromises { get; set; }
     public DbSet<PromiseStatusUpdate> PromiseStatusUpdates { get; set; }
+    public DbSet<AuditLog> AuditLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -111,5 +112,12 @@ public class AppDbContext : DbContext
             .WithMany(p => p.StatusHistory)
             .HasForeignKey(u => u.CandidatePromiseId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // ISO/IEC 27001 Immutable Audit Trail indexes
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => a.TimestampUtc);
+
+        modelBuilder.Entity<AuditLog>()
+            .HasIndex(a => a.ActorUserId);
     }
 }

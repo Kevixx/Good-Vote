@@ -8,11 +8,16 @@ public class PartyService : IPartyService
 {
     private readonly ICandidateRepository _candidateRepo;
     private readonly IPartyRepository _partyRepo;
+    private readonly IAuditService? _auditService;
 
-    public PartyService(ICandidateRepository candidateRepo, IPartyRepository partyRepo)
+    public PartyService(
+        ICandidateRepository candidateRepo,
+        IPartyRepository partyRepo,
+        IAuditService? auditService = null)
     {
         _candidateRepo = candidateRepo;
         _partyRepo = partyRepo;
+        _auditService = auditService;
     }
 
     public async Task<PoliticalParty> CreatePartyAsync(Guid userId, CreatePartyDto dto)
@@ -36,6 +41,16 @@ public class PartyService : IPartyService
 
         candidateProfile.Parties.Add(savedParty);
         await _candidateRepo.UpdateAsync(candidateProfile);
+
+        if (_auditService != null)
+        {
+            await _auditService.RecordAsync(
+                "Party.Created",
+                nameof(PoliticalParty),
+                savedParty.Id.ToString(),
+                actorUserId: userId,
+                details: $"Founded political party '{savedParty.Name}'");
+        }
 
         return savedParty;
     }

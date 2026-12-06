@@ -1,5 +1,8 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Backend.Infrastructure.Database;
+using Backend.Infrastructure.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Backend.Infrastructure.Database.Repositories;
@@ -9,6 +12,15 @@ using Backend.Core.Services;
 LoadDotEnvFile(Path.Combine(Directory.GetCurrentDirectory(), ".env"));
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ISO/IEC 27001 & ISO 8601 structured JSON logging with UTC timestamps and correlation scopes
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole(options =>
+{
+    options.IncludeScopes = true;
+    options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+    options.UseUtcTimestamp = true;
+});
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -23,7 +35,47 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowAngularDev",
         policy => policy.WithOrigins(frontendUrl)
                         .AllowAnyHeader()
-                        .AllowAnyMethod());
+                        .AllowAnyMethod()
+                        .WithExposedHeaders(CorrelationIdAndAuditLoggingMiddleware.CorrelationIdHeader));
+});
+
+// ISO/IEC 27001 Operational Hardening: API & AI endpoint rate limiting
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.Headers["Retry-After"] = "60";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Too many requests. Please try again shortly." },
+            cancellationToken);
+    };
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        var ipKey = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(ipKey, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 120,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
+    });
+
+    options.AddPolicy("ai-summarize", httpContext =>
+    {
+        var partitionKey = httpContext.User?.Identity?.Name
+            ?? httpContext.Connection.RemoteIpAddress?.ToString()
+            ?? "anonymous";
+        return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
+    });
 });
 
 // Register the Database
@@ -65,6 +117,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 // Register Services
+builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<ICandidateService, CandidateService>();
 builder.Services.AddScoped<IPartyService, PartyService>();
 builder.Services.AddScoped<IElectionService, ElectionService>();
@@ -73,6 +126,7 @@ builder.Services.AddScoped<ILawSummaryService, LawSummaryService>();
 builder.Services.AddScoped<IPromiseService, PromiseService>();
 
 // Register Repositories
+builder.Services.AddScoped<IAuditRepository, AuditRepository>();
 builder.Services.AddScoped<ICandidateRepository, CandidateRepository>();
 builder.Services.AddScoped<IPartyRepository, PartyRepository>();
 builder.Services.AddScoped<IElectionRepository, ElectionRepository>();
@@ -88,17 +142,41 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
-    // Force HTTPS in production
+    // Force HTTPS + HSTS in production
+    app.UseHsts();
     app.UseHttpsRedirection();
 }
 
-// Enable the policy right away
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseCors("AllowAngularDev");
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<CorrelationIdAndAuditLoggingMiddleware>();
 
 app.MapControllers();
+
+// ISO/IEC 25010 Liveness & Readiness Probes
+app.MapGet("/health", () => Results.Ok(new
+{
+    status = "Healthy",
+    timestampUtc = DateTime.UtcNow.ToString("O")
+}));
+
+app.MapGet("/ready", async (AppDbContext db) =>
+{
+    var canConnect = await db.Database.CanConnectAsync();
+    var payload = new
+    {
+        status = canConnect ? "Ready" : "Unavailable",
+        database = canConnect ? "Connected" : "Disconnected",
+        timestampUtc = DateTime.UtcNow.ToString("O")
+    };
+    return canConnect
+        ? Results.Ok(payload)
+        : Results.Json(payload, statusCode: StatusCodes.Status503ServiceUnavailable);
+});
 
 app.MapGet("/", () => "API is live and running!");
 app.Run();

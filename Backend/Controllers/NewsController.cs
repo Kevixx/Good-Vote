@@ -3,6 +3,7 @@ using Backend.Core.Extensions;
 using Backend.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Backend.Controllers;
 
@@ -110,6 +111,7 @@ public class NewsController : ControllerBase
     }
 
     [HttpPost("summarize-law")]
+    [EnableRateLimiting("ai-summarize")]
     public async Task<IActionResult> SummarizeLaw([FromBody] SummarizeLawRequestDto dto)
     {
         if (!User.TryGetUserId(out _))

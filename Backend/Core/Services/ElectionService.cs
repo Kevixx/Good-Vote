@@ -7,10 +7,12 @@ namespace Backend.Core.Services;
 public class ElectionService : IElectionService
 {
     private readonly IElectionRepository _repository;
+    private readonly IAuditService? _auditService;
 
-    public ElectionService(IElectionRepository repository)
+    public ElectionService(IElectionRepository repository, IAuditService? auditService = null)
     {
         _repository = repository;
+        _auditService = auditService;
     }
 
     public async Task<Election> CreateElectionAsync(Guid userId, CreateElectionDto dto)
@@ -52,7 +54,17 @@ public class ElectionService : IElectionService
             CreatedAt = DateTime.UtcNow
         };
 
-        return await _repository.AddAsync(newElection);
+        var saved = await _repository.AddAsync(newElection);
+        if (_auditService != null)
+        {
+            await _auditService.RecordAsync(
+                "Election.Created",
+                nameof(Election),
+                saved.Id.ToString(),
+                actorUserId: userId,
+                details: $"Scheduled {saved.Scope} election '{saved.Title}'");
+        }
+        return saved;
     }
 
     public async Task<Election?> GetElectionByIdAsync(Guid id)

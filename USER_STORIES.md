@@ -137,7 +137,18 @@ Status legend: **✅ Implemented** · **🟡 Partial** · **🔜 Phase 2 (Next)*
 
 ---
 
-## 4. Recommended Implementation Order (Phase 2 Blueprint)
+### Epic 9: ISO Compliance, Structured Audit Logging & Security Governance
+
+| ID | Status | User Story | Acceptance Criteria |
+| :--- | :---: | :--- | :--- |
+| **US-9.1** | ✅ | **As a Platform Admin / Auditor**, I want **ISO/IEC 27001–aligned structured logging and an immutable Audit Trail** (with correlation IDs and ISO 8601 UTC timestamps) so every security-relevant event and accountability mutation can be traced without exposing PII or secrets. | Backend emits structured JSON logs with `X-Correlation-ID`, ISO 8601 UTC timestamps, route, status code, and latency; persists append-only `AuditLogs` (`GET /api/audit/mine` + domain mutation hooks + 401/403 security denials); redacts JWTs, Bearer tokens, passwords, and log-injection control characters. |
+| **US-9.2** | 📋 | **As a citizen**, I want **ISO/IEC 27701 (Privacy / GDPR)** controls—including data minimization, self-service data export, retention limits, and transparent erasure rules—so my personal data is strictly protected. | Users can export their own account data in JSON; identity checks store only verification status + non-reversible salted hash (zero raw ID scans); automated retention policies purge stale operational logs; account deletion removes private PII while preserving public civic records of elected officials per legal transparency rules. |
+| **US-9.3** | 🟡 | **As a security maintainer**, I want **ISO/IEC 27001 operational hardening**—rate limiting, strict HTTP security headers, automated vulnerability scanning in CI, and verified database backup/recovery procedures—so GoodVote resists abuse, DDoS, and tampering. | Implemented: ASP.NET Core global (`120/min`) + AI summarization (`10/min`) rate limiting (`429` + `Retry-After`) and baseline security headers (`CSP`, `HSTS`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`). Remaining: CI CVE scanning & scheduled backup restore drills. |
+| **US-9.4** | 🟡 | **As an international civic platform**, I want strict compliance with **ISO data, quality, and accessibility standards** (**ISO 8601**, **ISO 3166**, **ISO 639**, **ISO/IEC 25010**, and **ISO/IEC 40500 / WCAG 2.1 AA**) so GoodVote is reliable, interoperable, and accessible to every citizen. | Implemented: ISO 8601 UTC timestamps across logs/DB, `/health` liveness and `/ready` PostgreSQL readiness probes (ISO/IEC 25010). Remaining: strict ISO 3166 region code normalization and formal WCAG 2.1 AA audit. |
+
+---
+
+## 4. Recommended Implementation Order (Next Slices)
 
 To deliver maximum user value quickly without breaking existing functionality:
 

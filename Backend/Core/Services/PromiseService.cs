@@ -9,15 +9,18 @@ public class PromiseService : IPromiseService
     private readonly IPromiseRepository _promiseRepository;
     private readonly ICandidateRepository _candidateRepository;
     private readonly INewsRepository _newsRepository;
+    private readonly IAuditService? _auditService;
 
     public PromiseService(
         IPromiseRepository promiseRepository,
         ICandidateRepository candidateRepository,
-        INewsRepository newsRepository)
+        INewsRepository newsRepository,
+        IAuditService? auditService = null)
     {
         _promiseRepository = promiseRepository;
         _candidateRepository = candidateRepository;
         _newsRepository = newsRepository;
+        _auditService = auditService;
     }
 
     public async Task<CandidatePromiseDto> CreatePromiseAsync(Guid userId, CreatePromiseDto dto)
@@ -47,6 +50,15 @@ public class PromiseService : IPromiseService
         };
 
         var saved = await _promiseRepository.AddAsync(entity);
+        if (_auditService != null)
+        {
+            await _auditService.RecordAsync(
+                "Promise.Created",
+                nameof(CandidatePromise),
+                saved.Id.ToString(),
+                actorUserId: userId,
+                details: $"Published promise '{saved.Title}'");
+        }
         return MapToDto(saved);
     }
 
@@ -120,6 +132,16 @@ public class PromiseService : IPromiseService
                 CreatedByUserId = userId,
                 PublishedAt = now
             });
+        }
+
+        if (_auditService != null)
+        {
+            await _auditService.RecordAsync(
+                "Promise.StatusUpdated",
+                nameof(CandidatePromise),
+                updated.Id.ToString(),
+                actorUserId: userId,
+                details: $"Status changed from '{statusUpdate.PreviousStatus}' to '{statusUpdate.NewStatus}'");
         }
 
         return MapToDto(updated);

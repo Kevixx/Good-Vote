@@ -7,10 +7,12 @@ namespace Backend.Core.Services;
 public class CandidateService : ICandidateService
 {
     private readonly ICandidateRepository _repository;
+    private readonly IAuditService? _auditService;
 
-    public CandidateService(ICandidateRepository repository)
+    public CandidateService(ICandidateRepository repository, IAuditService? auditService = null)
     {
         _repository = repository;
+        _auditService = auditService;
     }
 
     public async Task<CandidateProfile> CreateProfileAsync(Guid userId, CreateCandidateDto dto)
@@ -53,7 +55,17 @@ public class CandidateService : ICandidateService
             });
         }
 
-        return await _repository.AddAsync(newProfile);
+        var saved = await _repository.AddAsync(newProfile);
+        if (_auditService != null)
+        {
+            await _auditService.RecordAsync(
+                "Candidate.Created",
+                nameof(CandidateProfile),
+                saved.Id.ToString(),
+                actorUserId: userId,
+                details: $"Registered candidate profile with {saved.Beliefs?.Count ?? 0} beliefs and {saved.ElectionRegistrations.Count} election entries");
+        }
+        return saved;
     }
 
     public async Task<CandidateProfile> UpdateProfileAsync(Guid userId, CandidateDto dto)
@@ -98,7 +110,17 @@ public class CandidateService : ICandidateService
             });
         }
 
-        return await _repository.UpdateAsync(existingProfile);
+        var updated = await _repository.UpdateAsync(existingProfile);
+        if (_auditService != null)
+        {
+            await _auditService.RecordAsync(
+                "Candidate.Updated",
+                nameof(CandidateProfile),
+                updated.Id.ToString(),
+                actorUserId: userId,
+                details: $"Updated candidate profile ({updated.Beliefs?.Count ?? 0} beliefs, {updated.Parties.Count} parties)");
+        }
+        return updated;
     }
 
     public async Task DeleteProfileAsync(Guid userId)
@@ -106,6 +128,15 @@ public class CandidateService : ICandidateService
         var existingProfile = await _repository.GetByUserIdAsync(userId)
             ?? throw new KeyNotFoundException("Candidate profile not found.");
         await _repository.DeleteAsync(existingProfile);
+        if (_auditService != null)
+        {
+            await _auditService.RecordAsync(
+                "Candidate.Deleted",
+                nameof(CandidateProfile),
+                existingProfile.Id.ToString(),
+                actorUserId: userId,
+                details: "Deleted candidate profile");
+        }
     }
 
     public async Task<CandidateProfile?> GetProfileByIdAsync(Guid id)

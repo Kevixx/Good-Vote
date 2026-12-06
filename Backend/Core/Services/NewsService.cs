@@ -10,17 +10,20 @@ public class NewsService : INewsService
     private readonly ICandidateRepository _candidateRepository;
     private readonly IPartyRepository _partyRepository;
     private readonly ILawSummaryService? _lawSummaryService;
+    private readonly IAuditService? _auditService;
 
     public NewsService(
         INewsRepository newsRepository,
         ICandidateRepository candidateRepository,
         IPartyRepository partyRepository,
-        ILawSummaryService? lawSummaryService = null)
+        ILawSummaryService? lawSummaryService = null,
+        IAuditService? auditService = null)
     {
         _newsRepository = newsRepository;
         _candidateRepository = candidateRepository;
         _partyRepository = partyRepository;
         _lawSummaryService = lawSummaryService;
+        _auditService = auditService;
     }
 
     public async Task<NewsItemDto> CreateNewsItemAsync(Guid userId, CreateNewsItemDto dto)
@@ -103,6 +106,15 @@ public class NewsService : INewsService
         };
 
         var saved = await _newsRepository.AddAsync(entity);
+        if (_auditService != null)
+        {
+            await _auditService.RecordAsync(
+                "NewsItem.Published",
+                nameof(NewsItem),
+                saved.Id.ToString(),
+                actorUserId: userId,
+                details: $"Published {saved.Type} ({saved.Outcome}, {saved.AwardedPoints} pts, {saved.PoliticianAttachments.Count} attachments)");
+        }
         return MapToDto(saved);
     }
 
@@ -150,6 +162,16 @@ public class NewsService : INewsService
                 CreatedAt = DateTime.UtcNow
             };
             updated = await _newsRepository.SaveReactionAsync(newsItemId, null, reaction, removeExisting: false);
+        }
+
+        if (_auditService != null)
+        {
+            await _auditService.RecordAsync(
+                "NewsItem.Reacted",
+                nameof(NewsItem),
+                newsItemId.ToString(),
+                actorUserId: userId,
+                details: $"Candidate {verifierCandidate.Id} toggled '{normalizedReaction}' reaction");
         }
 
         return MapToDto(updated);
