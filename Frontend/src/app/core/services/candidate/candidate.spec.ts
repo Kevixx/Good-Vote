@@ -12,17 +12,13 @@ describe('CandidateService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(), // Provides the mock HTTP backend
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     service = TestBed.inject(CandidateService);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    // Verify that there are no outstanding requests after each test
     httpMock.verify();
   });
 
@@ -31,7 +27,6 @@ describe('CandidateService', () => {
   });
 
   it('should send a POST request to create a profile', () => {
-    // Arrange
     const mockDto: CreateCandidateDto = {
       firstName: 'John',
       lastName: 'Doe',
@@ -44,23 +39,53 @@ describe('CandidateService', () => {
     const mockResponse = { id: '123', message: 'Profile created' };
     const expectedUrl = `${environment.apiUrl}/candidate`;
 
-    // Act
     service.createCandidateProfile(mockDto).subscribe((res) => {
-      // Assert the response matches what the mock backend returns
       expect(res).toEqual(mockResponse);
     });
 
-    // Assert the HTTP call
     const req = httpMock.expectOne(expectedUrl);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(mockDto);
+    req.flush(mockResponse);
+  });
 
-    // Resolve the request with the mock response
+  it('should send a PUT request to update a profile', () => {
+    const mockDto: CandidateDto = {
+      id: '123',
+      firstName: 'John',
+      lastName: 'Doe',
+      bio: 'Updated bio content here.',
+      linkedInUrl: 'https://linkedin.com/in/johndoe',
+      agenda: 'Updated agenda content here.',
+      keyWords: ['Climate'],
+      partyIds: ['party-1'],
+    };
+    const expectedUrl = `${environment.apiUrl}/candidate`;
+
+    service.updateCandidateProfile(mockDto).subscribe((res) => {
+      expect(res).toEqual(mockDto);
+    });
+
+    const req = httpMock.expectOne(expectedUrl);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(mockDto);
+    req.flush(mockDto);
+  });
+
+  it('should send a DELETE request to remove a profile', () => {
+    const mockResponse = { message: 'Profile deleted successfully.' };
+    const expectedUrl = `${environment.apiUrl}/candidate`;
+
+    service.deleteCandidateProfile().subscribe((res) => {
+      expect(res).toEqual(mockResponse);
+    });
+
+    const req = httpMock.expectOne(expectedUrl);
+    expect(req.request.method).toBe('DELETE');
     req.flush(mockResponse);
   });
 
   it('should send a GET request to get profile', () => {
-    // Arrange
     const mockResponse: CandidateDto = {
       firstName: 'John',
       lastName: 'Doe',
@@ -70,36 +95,46 @@ describe('CandidateService', () => {
     };
     const expectedUrl = `${environment.apiUrl}/candidate`;
 
-    // Act
     service.getMyCandidateProfile().subscribe((profile) => {
-      // Assert the response matches what the mock backend returns
       expect(profile).toEqual(mockResponse);
     });
 
-    // Assert the HTTP call
     const req = httpMock.expectOne(expectedUrl);
     expect(req.request.method).toBe('GET');
-
-    // Resolve the request with the mock response
     req.flush(mockResponse);
   });
 
   it('should send a GET request to check candidacy', () => {
-    // Arrange
     const mockResponse = { isCandidate: true };
     const expectedUrl = `${environment.apiUrl}/candidate/isCandidate`;
 
-    // Act
     service.checkCandidacy().subscribe((isCandidate) => {
-      // Assert the response matches what the mock backend returns
       expect(isCandidate).toBe(true);
     });
 
-    // Assert the HTTP call
     const req = httpMock.expectOne(expectedUrl);
     expect(req.request.method).toBe('GET');
-
-    // Resolve the request with the mock response
     req.flush(mockResponse);
+  });
+
+  it('should send a GET request to fetch all candidates', () => {
+    const mockCandidates: CandidateDto[] = [
+      {
+        id: 'cand-1',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        agenda: 'Science and education reform',
+        partyIds: [],
+      },
+    ];
+    const expectedUrl = `${environment.apiUrl}/candidate/all`;
+
+    service.getAllCandidates().subscribe((candidates) => {
+      expect(candidates).toEqual(mockCandidates);
+    });
+
+    const req = httpMock.expectOne(expectedUrl);
+    expect(req.request.method).toBe('GET');
+    req.flush(mockCandidates);
   });
 });

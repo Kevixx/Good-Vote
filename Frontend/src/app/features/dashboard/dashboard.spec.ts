@@ -1,59 +1,87 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClient } from '@angular/common/http';
-import { DashboardComponent } from './dashboard';
-import { environment } from '../../../environments/environment';
-import { ActivatedRoute, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { provideRouter, Router } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { TranslateService } from '@ngx-translate/core';
-import { EventEmitter } from '@angular/core';
+
+import { DashboardComponent } from './dashboard';
+import { AuthService } from '../../core/auth/auth.service';
+import { CandidateService } from '../../core/services/candidate/candidate.service';
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
   let fixture: ComponentFixture<DashboardComponent>;
-  let httpClient: {
-    get: ReturnType<typeof vi.fn>;
+  let mockAuthService: {
+    logout: ReturnType<typeof vi.fn>;
   };
+  let mockCandidateService: {
+    checkCandidacy: ReturnType<typeof vi.fn>;
+    getAllCandidates: ReturnType<typeof vi.fn>;
+  };
+  let router: Router;
 
   beforeEach(async () => {
-    httpClient = {
-      get: vi.fn(),
+    mockAuthService = {
+      logout: vi.fn().mockResolvedValue(undefined),
     };
-
-    // Create the TranslateService mock
-    const mockTranslateService = {
-      instant: vi.fn((key: string) => key),
-      get: vi.fn((key: string) => of(key)),
-      onLangChange: new EventEmitter(),
-      onTranslationChange: new EventEmitter(),
-      onDefaultLangChange: new EventEmitter(),
+    mockCandidateService = {
+      checkCandidacy: vi.fn().mockReturnValue(of(true)),
+      getAllCandidates: vi.fn().mockReturnValue(of([])),
     };
 
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
         provideRouter([]),
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            params: of({}),
-            queryParams: of({}),
-            fragment: of(null),
-            snapshot: { paramMap: { get: () => null } },
-          },
-        },
-        { provide: HttpClient, useValue: httpClient },
-
-        // Provide the mock service to Angular
-        { provide: TranslateService, useValue: mockTranslateService },
+        provideTranslateService(),
+        { provide: AuthService, useValue: mockAuthService },
+        { provide: CandidateService, useValue: mockCandidateService },
       ],
     }).compileComponents();
 
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
     fixture = TestBed.createComponent(DashboardComponent);
     component = fixture.componentInstance;
+    fixture.detectChanges();
   });
 
-  it('creates the component', () => {
+  it('creates the component and checks candidacy status on init', () => {
     expect(component).toBeTruthy();
+    expect(mockCandidateService.checkCandidacy).toHaveBeenCalledOnce();
+    expect(component.isCandidate()).toBe(true);
+    expect(component.isLoading()).toBe(false);
+  });
+
+  it('handles errors when checking candidacy status', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockCandidateService.checkCandidacy.mockReturnValue(
+      throwError(() => new Error('Backend error')),
+    );
+
+    component.checkCandidateStatus();
+
+    expect(component.isLoading()).toBe(false);
+    expect(consoleSpy).toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  it('logs out and redirects to /login on success', async () => {
+    await component.onLogout();
+
+    expect(mockAuthService.logout).toHaveBeenCalledOnce();
+    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('logs error without navigating when logout fails', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockAuthService.logout.mockRejectedValue(new Error('Logout failed'));
+
+    await component.onLogout();
+
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(consoleSpy).toHaveBeenCalled();
+    consoleSpy.mockRestore();
   });
 });

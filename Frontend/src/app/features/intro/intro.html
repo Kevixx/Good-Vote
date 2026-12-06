@@ -1,0 +1,134 @@
+<header class="intro-header">
+  <div class="header-inner">
+    <a routerLink="/" class="brand-link" aria-label="{{ 'COMMON.BRAND' | translate }}">
+      <app-logo height="var(--nav-logo-height)"></app-logo>
+    </a>
+
+    <nav class="header-nav" aria-label="Intro navigation">
+      <button type="button" class="nav-text-btn" (click)="scrollToSection('problem')">
+        {{ 'INTRO.NAV.PROBLEM' | translate }}
+      </button>
+      <button type="button" class="nav-text-btn" (click)="scrollToSection('solution')">
+        {{ 'INTRO.NAV.SOLUTION' | translate }}
+      </button>
+
+      <button
+        type="button"
+        class="icon-button toggle-theme"
+        (click)="themeService.toggleTheme()"
+        [attr.aria-label]="'NAVBAR.TOGGLE_THEME' | translate"
+      >
+        <app-icon
+          [src]="themeService.isDarkTheme() ? 'assets/icons/sun.svg' : 'assets/icons/moon.svg'"
+          size="var(--icon-size-m)"
+        ></app-icon>
+      </button>
+
+      <button type="button" class="btn-primary header-cta" (click)="navigatePrimary()">
+        {{ (isAuthenticated() ? 'INTRO.NAV.DASHBOARD' : 'INTRO.NAV.SIGN_IN') | translate }}
+      </button>
+    </nav>
+  </div>
+</header>
+
+@if (pageReady()) {
+  <main class="intro-page">
+    <!-- Hero Manifesto -->
+    <section class="hero-section">
+      <p class="kicker">{{ 'INTRO.HERO.KICKER' | translate }}</p>
+      <h1 class="hero-title">{{ 'INTRO.HERO.TITLE' | translate }}</h1>
+      <p class="hero-lead">{{ 'INTRO.HERO.LEAD' | translate }}</p>
+
+      <div class="hero-actions">
+        <button type="button" class="btn-primary" (click)="navigatePrimary()">
+          {{ (isAuthenticated() ? 'INTRO.HERO.CTA_DASHBOARD' : 'INTRO.HERO.CTA_PRIMARY') | translate }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="scrollToSection('problem')">
+          {{ 'INTRO.HERO.CTA_SECONDARY' | translate }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Section 01: The Problem -->
+    <section id="problem" class="editorial-section">
+      <div class="section-heading">
+        <p class="kicker">{{ 'INTRO.PROBLEM.KICKER' | translate }}</p>
+        <h2>{{ 'INTRO.PROBLEM.TITLE' | translate }}</h2>
+        <p class="section-subtitle">{{ 'INTRO.PROBLEM.SUBTITLE' | translate }}</p>
+      </div>
+
+      <div class="three-col-grid">
+        @for (item of problems; track item.number) {
+          <article class="editorial-card">
+            <span class="card-index">{{ item.number }}</span>
+            <h3>{{ item.titleKey | translate }}</h3>
+            <p>{{ item.descriptionKey | translate }}</p>
+          </article>
+        }
+      </div>
+    </section>
+
+    <!-- Section 02: The Solution -->
+    <section id="solution" class="editorial-section">
+      <div class="section-heading">
+        <p class="kicker">{{ 'INTRO.SOLUTION.KICKER' | translate }}</p>
+        <h2>{{ 'INTRO.SOLUTION.TITLE' | translate }}</h2>
+        <p class="section-subtitle">{{ 'INTRO.SOLUTION.SUBTITLE' | translate }}</p>
+      </div>
+
+      <div class="two-col-grid">
+        @for (pillar of pillars; track pillar.tagKey) {
+          <article class="pillar-card">
+            <span class="kicker">{{ pillar.tagKey | translate }}</span>
+            <h3>{{ pillar.titleKey | translate }}</h3>
+            <p class="pillar-desc">{{ pillar.descriptionKey | translate }}</p>
+
+            <ul class="pillar-points">
+              @for (pointKey of pillar.pointKeys; track pointKey) {
+                <li>{{ pointKey | translate }}</li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+    </section>
+
+    <!-- Section 03: How It Works -->
+    <section class="editorial-section">
+      <div class="section-heading">
+        <p class="kicker">{{ 'INTRO.HOW.KICKER' | translate }}</p>
+        <h2>{{ 'INTRO.HOW.TITLE' | translate }}</h2>
+      </div>
+
+      <div class="three-col-grid">
+        @for (step of steps; track step.number) {
+          <article class="step-card">
+            <span class="card-index">{{ step.number }}</span>
+            <h3>{{ step.titleKey | translate }}</h3>
+            <p>{{ step.descriptionKey | translate }}</p>
+          </article>
+        }
+      </div>
+    </section>
+
+    <!-- Closing CTA Banner -->
+    <section class="cta-banner">
+      <h2>{{ 'INTRO.CTA.TITLE' | translate }}</h2>
+      <p>{{ 'INTRO.CTA.SUBTITLE' | translate }}</p>
+      <button type="button" class="btn-primary" (click)="navigatePrimary()">
+        {{ (isAuthenticated() ? 'INTRO.CTA.BUTTON_DASHBOARD' : 'INTRO.CTA.BUTTON_JOIN') | translate }}
+      </button>
+    </section>
+  </main>
+
+  <footer class="intro-footer">
+    <div class="footer-inner">
+      <span class="footer-brand">{{ 'COMMON.BRAND' | translate }}</span>
+      <span class="footer-tagline">{{ 'INTRO.FOOTER.TAGLINE' | translate }}</span>
+    </div>
+  </footer>
+} @else {
+  <div class="global-loader-overlay">
+    <div class="global-spinner" aria-hidden="true"></div>
+  </div>
+}

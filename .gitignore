@@ -1,6 +1,15 @@
-# Backend build folders
+# Backend build & test coverage folders
 Backend/bin/
 Backend/obj/
+Backend.Tests/bin/
+Backend.Tests/obj/
+Backend.Tests/TestResults/
+Backend.Tests/CoverageReport/
+
+# Local environment secrets
+.env
+**/.env
+!**/.env.example
 
 # Local IDE settings
 .vscode/

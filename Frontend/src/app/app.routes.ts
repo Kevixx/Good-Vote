@@ -6,8 +6,17 @@ import { ForgotPasswordComponent } from './features/access/forgot-password/forgo
 import { MainLayoutComponent } from './shared/components/main-layout-component/main-layout-component';
 
 export const routes: Routes = [
-  // Default redirect
-  { path: '', redirectTo: '/dashboard', pathMatch: 'full' },
+  // Public Intro / Landing Page (NO NAVBAR)
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./features/intro/intro').then((m) => m.IntroComponent),
+  },
+  {
+    path: 'intro',
+    redirectTo: '',
+    pathMatch: 'full',
+  },
 
   // Unauthenticated routes (NO NAVBAR)
   {

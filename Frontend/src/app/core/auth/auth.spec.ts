@@ -7,7 +7,6 @@ import { environment } from '../../../environments/environment';
 describe('AuthService', () => {
   let service: AuthService;
 
-  // 1. Create your spy object normally
   const mockSupabaseClient = {
     auth: {
       signUp: vi.fn(),
@@ -15,6 +14,7 @@ describe('AuthService', () => {
       getSession: vi.fn(),
       resetPasswordForEmail: vi.fn(),
       updateUser: vi.fn(),
+      signOut: vi.fn(),
     },
   };
 
@@ -22,21 +22,12 @@ describe('AuthService', () => {
     vi.clearAllMocks();
 
     TestBed.configureTestingModule({
-      providers: [
-        AuthService, // Ensure the service is explicitly provided
-      ],
+      providers: [AuthService],
     });
 
     service = TestBed.inject(AuthService);
-
-    // 2. THE MAGIC BULLET: Override the internal supabase instance directly!
-    // We use bracket notation to bypass TypeScript's private property checks.
     (service as any).supabase = mockSupabaseClient;
   });
-
-  // 3. Remove the createClient test.
-  // We can't test if createClient was called because we bypassed it entirely.
-  // Testing constructor initialization of third-party libs is generally considered an anti-pattern anyway!
 
   it('registers a user and forwards custom metadata', async () => {
     mockSupabaseClient.auth.signUp.mockResolvedValue({
@@ -48,7 +39,7 @@ describe('AuthService', () => {
       email: 'person@example.com',
       password: 'secret123',
       name: 'John Smith',
-      phone: '1234567890', // Make sure you added phone here!
+      phone: '1234567890',
     });
 
     expect(mockSupabaseClient.auth.signUp).toHaveBeenCalledWith({
@@ -62,6 +53,24 @@ describe('AuthService', () => {
       },
     });
     expect(result).toEqual({ user: { id: 'user-1' } });
+  });
+
+  it('throws when Supabase returns an error during registration', async () => {
+    const error = new Error('email taken');
+    mockSupabaseClient.auth.signUp.mockResolvedValue({ data: null, error });
+
+    await expect(
+      service.register({ email: 'taken@example.com', password: 'secret', name: 'Jane' }),
+    ).rejects.toThrow('email taken');
+  });
+
+  it('returns session data on successful login', async () => {
+    const data = { user: { id: 'user-1' }, session: { access_token: 'abc' } };
+    mockSupabaseClient.auth.signInWithPassword.mockResolvedValue({ data, error: null });
+
+    await expect(
+      service.login({ email: 'person@example.com', password: 'secret' }),
+    ).resolves.toEqual(data);
   });
 
   it('throws when Supabase returns an error during login', async () => {
@@ -81,6 +90,14 @@ describe('AuthService', () => {
     await expect(service.getToken()).resolves.toBe('token-123');
   });
 
+  it('returns null when there is no active session', async () => {
+    mockSupabaseClient.auth.getSession.mockResolvedValue({
+      data: { session: null },
+    });
+
+    await expect(service.getToken()).resolves.toBeNull();
+  });
+
   it('builds the password reset redirect URL from the frontend environment', async () => {
     mockSupabaseClient.auth.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
 
@@ -94,6 +111,15 @@ describe('AuthService', () => {
     );
   });
 
+  it('throws when password reset fails', async () => {
+    mockSupabaseClient.auth.resetPasswordForEmail.mockResolvedValue({
+      data: null,
+      error: new Error('rate limit'),
+    });
+
+    await expect(service.resetPassword('person@example.com')).rejects.toThrow('rate limit');
+  });
+
   it('updates the password through Supabase', async () => {
     mockSupabaseClient.auth.updateUser.mockResolvedValue({
       data: { user: { id: 'user-1' } },
@@ -103,5 +129,27 @@ describe('AuthService', () => {
     await service.updatePassword('new-password');
 
     expect(mockSupabaseClient.auth.updateUser).toHaveBeenCalledWith({ password: 'new-password' });
+  });
+
+  it('throws when updating password fails', async () => {
+    mockSupabaseClient.auth.updateUser.mockResolvedValue({
+      data: null,
+      error: new Error('weak password'),
+    });
+
+    await expect(service.updatePassword('123')).rejects.toThrow('weak password');
+  });
+
+  it('logs out through Supabase', async () => {
+    mockSupabaseClient.auth.signOut.mockResolvedValue({ error: null });
+
+    await expect(service.logout()).resolves.toBeUndefined();
+    expect(mockSupabaseClient.auth.signOut).toHaveBeenCalledOnce();
+  });
+
+  it('throws when logout fails', async () => {
+    mockSupabaseClient.auth.signOut.mockResolvedValue({ error: new Error('signout failed') });
+
+    await expect(service.logout()).rejects.toThrow('signout failed');
   });
 });

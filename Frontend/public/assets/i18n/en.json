@@ -143,8 +143,75 @@
   }
 },
   "COMMON": {
-    "BRAND": "Besilent",
+    "BRAND": "GoodVote",
     "LOGOUT": "Logout",
     "CLOSE": "Close"
+  },
+  "INTRO": {
+    "NAV": {
+      "PROBLEM": "The Problem",
+      "SOLUTION": "Our Solution",
+      "SIGN_IN": "Sign In",
+      "DASHBOARD": "Dashboard"
+    },
+    "HERO": {
+      "KICKER": "Civic Transparency & Accountability",
+      "TITLE": "Leveling the Political Playing Field.",
+      "LEAD": "GoodVote is a neutral, accessible public platform that bypasses high-budget campaign financing—giving every candidate an equal space to present concrete policies and giving citizens the clarity to hold representatives accountable.",
+      "CTA_PRIMARY": "Get Started",
+      "CTA_DASHBOARD": "Go to Dashboard",
+      "CTA_SECONDARY": "Read the Mission"
+    },
+    "PROBLEM": {
+      "KICKER": "01 / The Problem",
+      "TITLE": "Why Informed Voting Is Broken",
+      "SUBTITLE": "Citizens face structural barriers that obscure true political agendas and skew democratic representation.",
+      "ITEMS": {
+        "FRAGMENTED_TITLE": "Polarized Media & Simplified Marketing",
+        "FRAGMENTED_DESC": "Campaigns highlight party slogans over concrete plans, while media channels amplify polarized soundbites instead of neutral, in-depth policy analysis—leaving voters with a fragmented view of their potential representatives.",
+        "FINANCE_TITLE": "Outsized Role of Campaign Finance",
+        "FINANCE_DESC": "The steep cost of political advertising favors wealthy candidates and major financial backers. Valid candidates without deep funding are suppressed, while elected officials risk being compromised by donor interests.",
+        "ACCOUNTABILITY_TITLE": "No Clear Record After Election Day",
+        "ACCOUNTABILITY_DESC": "Once candidates take office, campaign promises scatter across speeches and ads. Citizens lack a neutral, verifiable record to hold politicians accountable to their original commitments."
+      }
+    },
+    "SOLUTION": {
+      "KICKER": "02 / The Solution",
+      "TITLE": "A Neutral Medium for Equal Voices & Public Accountability",
+      "SUBTITLE": "GoodVote replaces advertising noise with a standardized civic platform built around two core objectives.",
+      "PILLARS": {
+        "EQUITABLE_TAG": "Objective 01",
+        "EQUITABLE_TITLE": "Equitable Presentation",
+        "EQUITABLE_DESC": "A standardized space where every candidate presents their biography, concrete policy agenda, and core topic keywords on equal footing—removing the unfair advantage of high-budget advertising.",
+        "EQUITABLE_POINT_1": "Equal, structured candidate profiles independent of campaign spending",
+        "EQUITABLE_POINT_2": "Clear policy agendas and topic tags for side-by-side comparison",
+        "EQUITABLE_POINT_3": "Transparent party affiliations and structured election visibility",
+        "TRACKING_TAG": "Objective 02",
+        "TRACKING_TITLE": "Agenda Tracking",
+        "TRACKING_DESC": "A public, verifiable ledger designed to measure politicians' stated goals against their actual actions and fulfilled promises in office—turning campaign pledges into lasting accountability.",
+        "TRACKING_POINT_1": "Permanent baseline of every candidate's stated goals and priorities",
+        "TRACKING_POINT_2": "Public visibility comparing original promises against real-world delivery",
+        "TRACKING_POINT_3": "Empowers citizens to evaluate representatives on track record, not rhetoric"
+      }
+    },
+    "HOW": {
+      "KICKER": "03 / How GoodVote Works",
+      "TITLE": "Built for Voters and Candidates Alike",
+      "STEP_1_TITLE": "Compare Agendas Fairly",
+      "STEP_1_DESC": "Browse standardized candidate profiles without algorithmic outrage or paid promotion.",
+      "STEP_2_TITLE": "Publish Your Candidacy",
+      "STEP_2_DESC": "Create a verified profile to share your background, policy agenda, and key focus areas.",
+      "STEP_3_TITLE": "Organize Transparently",
+      "STEP_3_DESC": "Found or join political parties and track upcoming elections in one open workspace."
+    },
+    "CTA": {
+      "TITLE": "Democracy works best when ideas—not budgets—decide.",
+      "SUBTITLE": "Explore candidate agendas or establish your verified candidacy profile today.",
+      "BUTTON_JOIN": "Join GoodVote",
+      "BUTTON_DASHBOARD": "Open Dashboard"
+    },
+    "FOOTER": {
+      "TAGLINE": "Neutral presentation. Verifiable accountability."
+    }
   }
 }

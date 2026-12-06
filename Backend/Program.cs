@@ -6,6 +6,8 @@ using Backend.Infrastructure.Database.Repositories;
 using Backend.Core.Interfaces;
 using Backend.Core.Services;
 
+LoadDotEnvFile(Path.Combine(Directory.GetCurrentDirectory(), ".env"));
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -24,8 +26,16 @@ builder.Services.AddCors(options =>
 });
 
 // Register the Database
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Database connection string 'ConnectionStrings:DefaultConnection' is not configured. " +
+        "Set 'ConnectionStrings__DefaultConnection' in Backend/.env, via 'dotnet user-secrets', or via environment variables.");
+}
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(connectionString));
 
 // Configure C# to validate Supabase Asymmetric JWTs automatically
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -86,3 +96,31 @@ app.MapControllers();
 
 app.MapGet("/", () => "API is live and running!");
 app.Run();
+
+static void LoadDotEnvFile(string filePath)
+{
+    if (!File.Exists(filePath)) return;
+
+    foreach (var rawLine in File.ReadAllLines(filePath))
+    {
+        var line = rawLine.Trim();
+        if (string.IsNullOrEmpty(line) || line.StartsWith('#')) continue;
+
+        var separatorIndex = line.IndexOf('=');
+        if (separatorIndex <= 0) continue;
+
+        var key = line[..separatorIndex].Trim();
+        var value = line[(separatorIndex + 1)..].Trim();
+
+        if (value.Length >= 2 &&
+            ((value[0] == '"' && value[^1] == '"') || (value[0] == '\'' && value[^1] == '\'')))
+        {
+            value = value[1..^1];
+        }
+
+        if (!string.IsNullOrEmpty(key) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+        {
+            Environment.SetEnvironmentVariable(key, value);
+        }
+    }
+}

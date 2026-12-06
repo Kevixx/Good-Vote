@@ -1,5 +1,7 @@
 <div class="header-wrapper">
-  <app-logo height="var(--logo-height)" id="logo"></app-logo>
+  <a routerLink="/" id="logo" [attr.aria-label]="'COMMON.BRAND' | translate">
+    <app-logo height="var(--logo-height)"></app-logo>
+  </a>
 
   <button class="icon-button toggle-theme" (click)="themeService.toggleTheme()"
     aria-label="{{ 'NAVBAR.TOGGLE_THEME' | translate }}">

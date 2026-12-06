@@ -9,7 +9,7 @@ import { ThemeService } from './core/services/theme.service';
   styleUrl: './app.scss',
 })
 export class App {
-  protected readonly title = signal('besilent-frontend');
+  protected readonly title = signal('goodvote-frontend');
 
   // This always checks the theme preset where theme button is not present
   private _themeService = inject(ThemeService);

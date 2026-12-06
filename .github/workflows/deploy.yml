@@ -15,13 +15,19 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: '22'
-      - name: Install & Build
+          node-version: "22"
+      - name: Install, Build & Test with Coverage
         working-directory: ./Frontend
         run: |
           npm ci
           npm run build
-          npm run test -- --watch=false --browsers=chromium --no-progress --coverage
+          npm run test:ci
+      - name: Upload Frontend Coverage Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage-report
+          path: Frontend/coverage/goodvote-frontend/
 
   # 2. BUILD BACKEND (Safety Check)
   build-backend:
@@ -32,33 +38,43 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '8.0.x'
-      - name: Build & Test
-        # Tell GitHub to run these commands inside the Backend folder
-        working-directory: ./Backend
+          dotnet-version: "10.0.x"
+      - name: Build & Test with Coverage
         run: |
-          dotnet restore
-          dotnet build --no-restore --configuration Release
-          dotnet test --no-build --configuration Release --logger "console;verbosity=detailed"
+          dotnet restore GoodVote.sln
+          dotnet build GoodVote.sln --no-restore --configuration Release
+          dotnet test Backend.Tests/Backend.Tests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage" --settings Backend.Tests/coverlet.runsettings --results-directory Backend.Tests/TestResults --logger "console;verbosity=detailed"
+      - name: Generate Backend HTML Coverage Report
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"Backend.Tests/TestResults/**/coverage.cobertura.xml" -targetdir:"Backend.Tests/CoverageReport" -reporttypes:"Html;TextSummary;MarkdownSummaryGithub"
+          cat Backend.Tests/CoverageReport/Summary.txt
+      - name: Upload Backend Coverage Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-report
+          path: Backend.Tests/CoverageReport/
 
   # 3. THE TRAFFIC COP (Deploy Phase)
   deploy-everything:
     name: Sync Deploy
     runs-on: ubuntu-latest
     # WAITS FOR BOTH TO PASS: If C# or Angular fails to compile above, this cancels.
-    needs: [build-frontend, build-backend] 
+    needs: [build-frontend, build-backend]
     steps:
       - uses: actions/checkout@v5
-      
+
       # 3a. Install Railway CLI
       - name: Install Railway CLI
         run: npm i -g @railway/cli
-        
+
       # 3b. Deploy to Railway
       # This command blocks and waits for Railway to finish deploying.
       # If Railway crashes or fails to start, the action fails here!
       - name: Deploy C# to Railway
-        run: railway up --service besilent
+        run: railway up --service goodvote
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
 

@@ -33,3 +33,13 @@ vi.stubGlobal(
     dispatchEvent: vi.fn(),
   })),
 );
+
+// 3. Globally Mock ResizeObserver for jsdom environments
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  class ResizeObserverMock {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+  }
+  vi.stubGlobal('ResizeObserver', ResizeObserverMock);
+}

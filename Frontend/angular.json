@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "besilent-frontend": {
+    "goodvote-frontend": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -66,16 +66,36 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "besilent-frontend:build:production"
+              "buildTarget": "goodvote-frontend:build:production"
             },
             "development": {
-              "buildTarget": "besilent-frontend:build:development"
+              "buildTarget": "goodvote-frontend:build:development"
             }
           },
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageReporters": [
+              "text",
+              "text-summary",
+              "html",
+              "lcov",
+              "cobertura",
+              "json-summary"
+            ],
+            "coverageExclude": [
+              "src/test-setup.ts",
+              "src/main.ts",
+              "src/environments/**"
+            ],
+            "coverageThresholds": {
+              "statements": 80,
+              "branches": 75,
+              "lines": 80
+            }
+          }
         }
       }
     }

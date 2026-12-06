@@ -1,12 +1,14 @@
 {
-  "name": "besilent-frontend",
+  "name": "goodvote-frontend",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:coverage": "ng test --watch=false --no-progress --coverage",
+    "test:ci": "ng test --watch=false --browsers=chromium --no-progress --coverage"
   },
   "private": true,
   "packageManager": "npm@12.0.2",
