@@ -239,6 +239,19 @@
 }
 
 @media (max-width: 640px) {
+  .header-inner {
+    padding: 0 1rem;
+    gap: 0.5rem;
+  }
+
+  .header-nav {
+    gap: 0.65rem;
+  }
+
+  .header-cta {
+    padding: 0.5rem 0.85rem;
+  }
+
   .nav-text-btn {
     display: none;
   }

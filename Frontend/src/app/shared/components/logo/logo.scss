@@ -1,18 +1,22 @@
-/* Base Styles */
-.logo-text-full,
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--logo-size, var(--logo-height)) * 0.14);
+  flex-shrink: 0;
+}
+
+.logo-wordmark {
+  font-family: 'Lora', Georgia, serif;
+  font-weight: 700;
+  font-size: calc(var(--logo-size, var(--logo-height)) * 0.7);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  user-select: none;
+}
+
 .logo-symbol {
   background-color: var(--text-primary);
-}
-
-.logo-text-full {
-  aspect-ratio: 3.25 / 1; /* Based on original 260x80 math */
-}
-
-.logo-symbol {
-  aspect-ratio: 0.7 / 1; /* Perfect square */
-}
-
-:host {
-  display: flex;
-  align-items: center;
+  flex-shrink: 0;
 }

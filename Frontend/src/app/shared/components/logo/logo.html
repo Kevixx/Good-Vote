@@ -1,7 +1,8 @@
-<!-- Full Text -->
-<app-icon src="assets/icons/logo-text.svg" [height]="height" width="auto" class="logo-text-full">
-</app-icon>
-
-<!-- The Icon Symbol -->
-<app-icon src="assets/icons/favicon.svg" class="logo-symbol" [height]="height" width="auto">
-</app-icon>
+<span class="logo-wordmark">GoodVote</span>
+<app-icon
+  src="assets/icons/favicon.svg"
+  class="logo-symbol"
+  [height]="height"
+  [width]="'calc(' + height + ' * 0.7)'"
+  aria-hidden="true"
+></app-icon>

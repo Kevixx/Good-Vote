@@ -3,5 +3,10 @@
   "svg.preview.background": "dark-transparent",
   "cSpell.words": [
     "dtos"
-  ]
+  ],
+  "dotnet.dotnetPath": "/home/lets-archy/.local/share/dotnetup/dotnet",
+  "dotnetAcquisitionExtension.existingDotnetPath": [
+  { "extensionId": "ms-dotnettools.csharp", "path": "/home/lets-archy/.local/share/dotnetup/dotnet/dotnet" },
+  { "extensionId": "ms-dotnettools.csdevkit", "path": "/home/lets-archy/.local/share/dotnetup/dotnet/dotnet" }
+]
 }

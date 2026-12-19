@@ -13,10 +13,14 @@ describe('LogoComponent', () => {
 
     fixture = TestBed.createComponent(LogoComponent);
     component = fixture.componentInstance;
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 
-  it('should create', () => {
+  it('should create and render the full GoodVote wordmark without SVG clipping', () => {
     expect(component).toBeTruthy();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('.logo-wordmark')?.textContent?.trim()).toBe('GoodVote');
+    expect(host.querySelector('.logo-symbol')).toBeTruthy();
   });
 });
